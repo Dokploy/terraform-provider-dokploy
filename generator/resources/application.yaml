@@ -1,0 +1,260 @@
+name: application
+description: |
+  An application: a single Docker Swarm service built from a git repository or
+  pulled from a Docker image. Set exactly one source block (`github`, `gitlab`,
+  `bitbucket`, `gitea`, `git` or `docker`). By default the application is
+  deployed after create and after every change that affects the running
+  service; a failed deploy never taints the resource, it sets
+  `last_deployment_status` and the next plan proposes a redeploy. On create a
+  failed deploy is a warning (the apply exits 0); on update it is an error.
+
+  Domains, mounts and ports are separate resources. Domains apply at once;
+  mounts and ports need a redeploy, which `dokploy_deployment` triggers.
+id_field: applicationId
+operations:
+  create: { procedure: application.create, follow_up_update: true }
+  read: { procedure: application.one }
+  update: { procedure: application.update }
+  delete: { procedure: application.delete }
+  move: { procedure: application.move, attribute: environmentId }
+attributes:
+  name:
+    description: Display name.
+  description:
+    description: Free-form description.
+  environmentId:
+    description: Environment the application belongs to. Changing it moves the application without replacing or redeploying it.
+  serverId:
+    server_default: true
+    replace: true
+    description: Remote server that runs the application. Null runs it on the Dokploy host (required in Dokploy Cloud). Changing it replaces the application.
+  appName:
+    computed: true
+    stable: true
+    description: Docker service name, generated from `app_name_prefix` plus a random suffix.
+  appNamePrefix:
+    source: create.appName
+    derive_on_read: app_name_prefix
+    description: Prefix of the Docker service name. Dokploy appends a random suffix. Changing it replaces the application.
+  env:
+    type: env_map
+    sensitive: true
+    update_via: hook
+    redeploy: true
+    description: Environment variables, written with `application.saveEnvironment` (needs the `envVars:write` permission). Serialized as dotenv; comments and ordering edited in the UI are not kept. Write Dokploy references as `$${{project.NAME}}`. Authoritative, so omitting the attribute clears variables set in the Dokploy UI.
+  buildArgs:
+    type: env_map
+    sensitive: true
+    update_via: hook
+    redeploy: true
+    description: Docker build arguments (dotenv), written with `application.saveEnvironment`. Authoritative, so omitting the attribute clears variables set in the Dokploy UI.
+  buildSecrets:
+    type: env_map
+    sensitive: true
+    update_via: hook
+    redeploy: true
+    description: Docker build secrets (dotenv), written with `application.saveEnvironment`. Authoritative, so omitting the attribute clears variables set in the Dokploy UI.
+  createEnvFile:
+    default: true
+    update_via: hook
+    redeploy: true
+    description: Write the variables to a `.env` file in the build context.
+  refreshToken:
+    computed: true
+    stable: true
+    sensitive: true
+    description: Token for the application's deploy webhook.
+  buildType:
+    server_default: true
+    description: How the image is built from a git source.
+  dockerfile:
+    server_default: true
+    description: Path of the Dockerfile (build_type dockerfile).
+  dockerContextPath:
+    description: Docker build context (build_type dockerfile).
+  dockerBuildStage:
+    type: string
+    description: Target stage of a multi-stage Dockerfile.
+  publishDirectory:
+    description: Directory served by build_type static.
+  isStaticSpa:
+    description: Serve index.html for unknown paths (build_type static).
+  railpackVersion:
+    server_default: true
+    type: string
+    description: Railpack version (build_type railpack).
+  herokuVersion:
+    server_default: true
+    type: string
+    description: Heroku builder version (build_type heroku_buildpacks).
+  cleanCache:
+    server_default: true
+    description: Build without cache.
+  enableSubmodules:
+    server_default: true
+    description: Clone git submodules.
+  autoDeploy:
+    server_default: true
+    description: Deploy on pushes received by the git provider webhook.
+  replicas:
+    server_default: true
+    type: int64
+    description: Number of Swarm replicas.
+  command:
+    description: Overrides the image command.
+  args:
+    type: string_list
+    description: Arguments for `command`.
+  memoryReservation:
+    description: Memory reservation in bytes.
+  memoryLimit:
+    description: Memory limit in bytes.
+  cpuReservation:
+    description: CPU reservation in nano CPUs.
+  cpuLimit:
+    description: CPU limit in nano CPUs.
+  applicationStatus:
+    computed: true
+    description: Status Dokploy reports for the service (idle, running, done, error).
+  createdAt:
+    computed: true
+    stable: true
+    description: Creation timestamp (ISO 8601).
+  sourceType: { exclude: true }
+  repository: { exclude: true }
+  owner: { exclude: true }
+  branch: { exclude: true }
+  buildPath: { exclude: true }
+  triggerType: { exclude: true }
+  watchPaths: { exclude: true }
+  githubId: { exclude: true }
+  gitlabId: { exclude: true }
+  gitlabProjectId: { exclude: true }
+  gitlabRepository: { exclude: true }
+  gitlabOwner: { exclude: true }
+  gitlabBranch: { exclude: true }
+  gitlabBuildPath: { exclude: true }
+  gitlabPathNamespace: { exclude: true }
+  giteaId: { exclude: true }
+  giteaRepository: { exclude: true }
+  giteaOwner: { exclude: true }
+  giteaBranch: { exclude: true }
+  giteaBuildPath: { exclude: true }
+  bitbucketId: { exclude: true }
+  bitbucketRepository: { exclude: true }
+  bitbucketRepositorySlug: { exclude: true }
+  bitbucketOwner: { exclude: true }
+  bitbucketBranch: { exclude: true }
+  bitbucketBuildPath: { exclude: true }
+  customGitUrl: { exclude: true }
+  customGitBranch: { exclude: true }
+  customGitBuildPath: { exclude: true }
+  customGitSSHKeyId: { exclude: true }
+  dockerImage: { exclude: true }
+  registryUrl: { exclude: true }
+  username: { exclude: true }
+  password: { exclude: true }
+  dropBuildPath: { exclude: true }
+  previewEnv: { exclude: true }
+  previewBuildArgs: { exclude: true }
+  previewBuildSecrets: { exclude: true }
+  previewLabels: { exclude: true }
+  previewWildcard: { exclude: true }
+  previewPort: { exclude: true }
+  previewHttps: { exclude: true }
+  previewPath: { exclude: true }
+  previewCertificateType: { exclude: true }
+  previewCustomCertResolver: { exclude: true }
+  previewLimit: { exclude: true }
+  previewForwardAuthEnabled: { exclude: true }
+  previewRequireCollaboratorPermissions: { exclude: true }
+  isPreviewDeploymentsActive: { exclude: true }
+  ssoAllowedEmails: { exclude: true }
+  ssoAllowedGroups: { exclude: true }
+  ssoAllowedEmailDomains: { exclude: true }
+  rollbackActive: { exclude: true }
+  rollbackRegistryId: { exclude: true }
+  registryId: { exclude: true }
+  buildServerId: { exclude: true }
+  buildRegistryId: { exclude: true }
+  shmSize: { exclude: true }
+  title: { exclude: true }
+  subtitle: { exclude: true }
+  enabled: { exclude: true }
+  icon: { exclude: true }
+  healthCheckSwarm: { exclude: true }
+  restartPolicySwarm: { exclude: true }
+  placementSwarm: { exclude: true }
+  updateConfigSwarm: { exclude: true }
+  rollbackConfigSwarm: { exclude: true }
+  modeSwarm: { exclude: true }
+  labelsSwarm: { exclude: true }
+  networkSwarm: { exclude: true }
+  stopGracePeriodSwarm: { exclude: true }
+  endpointSpecSwarm: { exclude: true }
+  logDriverSwarm: { exclude: true }
+  ulimitsSwarm: { exclude: true }
+  networkIds: { exclude: true }
+  detachDokployNetwork:
+    server_default: true
+    description: Do not attach the service to `dokploy-network`. Traefik domains then do not reach it.
+  hasGitProviderAccess: { exclude: true }
+  unauthorizedProvider: { exclude: true }
+blocks:
+  github:
+    description: Build from a repository of a GitHub App configured in Dokploy (see the `dokploy_github_provider` data source).
+    attributes:
+      github_id: { type: string, required: true, description: GitHub provider id. }
+      owner: { type: string, required: true, description: Repository owner. }
+      repository: { type: string, required: true, description: Repository name. }
+      branch: { type: string, required: true, description: Branch to build. }
+      build_path: { type: string, default: "/", description: Directory of the repository to build. }
+      trigger_type: { type: string, default: push, description: "Auto deploy on `push` or on `tag`." }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  gitlab:
+    description: Build from a repository of a GitLab provider configured in Dokploy.
+    attributes:
+      gitlab_id: { type: string, required: true, description: GitLab provider id. }
+      project_id: { type: int64, required: true, description: GitLab project id. }
+      owner: { type: string, required: true, description: Repository owner. }
+      repository: { type: string, required: true, description: Repository name. }
+      path_namespace: { type: string, required: true, description: Full project path (namespace/repository). }
+      branch: { type: string, required: true, description: Branch to build. }
+      build_path: { type: string, default: "/", description: Directory of the repository to build. }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  bitbucket:
+    description: Build from a repository of a Bitbucket provider configured in Dokploy.
+    attributes:
+      bitbucket_id: { type: string, required: true, description: Bitbucket provider id. }
+      owner: { type: string, required: true, description: Workspace. }
+      repository: { type: string, required: true, description: Repository name. }
+      repository_slug: { type: string, description: "Repository slug, when it differs from the name." }
+      branch: { type: string, required: true, description: Branch to build. }
+      build_path: { type: string, default: "/", description: Directory of the repository to build. }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  gitea:
+    description: Build from a repository of a Gitea provider configured in Dokploy.
+    attributes:
+      gitea_id: { type: string, required: true, description: Gitea provider id. }
+      owner: { type: string, required: true, description: Repository owner. }
+      repository: { type: string, required: true, description: Repository name. }
+      branch: { type: string, required: true, description: Branch to build. }
+      build_path: { type: string, default: "/", description: Directory of the repository to build. }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  git:
+    description: Build from any git URL (public, or private with `ssh_key_id`).
+    attributes:
+      url: { type: string, required: true, description: Repository URL (https or ssh). }
+      branch: { type: string, required: true, description: Branch to build. }
+      ssh_key_id: { type: string, description: "`dokploy_ssh_key` used to clone private repositories." }
+      build_path: { type: string, default: "/", description: Directory of the repository to build. }
+  docker:
+    description: Run a Docker image. Pin a tag or digest.
+    attributes:
+      image: { type: string, required: true, description: "Image reference, e.g. `nginx:1.27-alpine`." }
+      registry_url: { type: string, description: Registry to log in to before pulling. }
+      username: { type: string, description: Registry username. }
+      password: { type: string, sensitive: true, description: "Registry password. Dokploy does not return it, so changes made outside Terraform are not detected." }
+deploy:
+  procedure: application.deploy
+  list_procedure: deployment.all

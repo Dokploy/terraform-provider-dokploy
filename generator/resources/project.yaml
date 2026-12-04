@@ -1,0 +1,49 @@
+name: project
+description: |
+  A Dokploy project. Creating a project also creates its default `production`
+  environment, exposed as `default_environment_id`; manage that environment's
+  variables with `default_environment_env`. Destroying a project that still has
+  services fails unless `force_destroy` is true.
+id_field: projectId
+operations:
+  create: { procedure: project.create, response_path: project }
+  read: { procedure: project.one }
+  update: { procedure: project.update }
+  delete: { procedure: project.remove }
+attributes:
+  name:
+    description: Project name.
+  description:
+    description: Free-form description.
+  env:
+    clearable: true
+    type: env_map
+    sensitive: true
+    description: Shared variables for every service in the project, referenced from a service as `$${{project.NAME}}` in HCL. Serialized as dotenv; comments and ordering edited in the UI are not kept. Authoritative, so omitting the attribute clears variables set in the Dokploy UI.
+  createdAt:
+    stable: true
+    description: Creation timestamp (ISO 8601).
+  organizationId:
+    stable: true
+    description: Organization that owns the project (the API key's organization).
+extra_attributes:
+  default_environment_id:
+    type: string
+    computed: true
+    stable: true
+    data_source: true
+    description: Id of the `production` environment Dokploy creates with the project.
+  default_environment_env:
+    type: env_map
+    optional: true
+    sensitive: true
+    description: Variables of the `production` environment, which cannot be managed as a `dokploy_environment`. Referenced as `$${{environment.NAME}}`. Authoritative, so omitting the attribute clears variables set in the Dokploy UI.
+  force_destroy:
+    type: bool
+    default: false
+    description: Delete every service in the project (in all environments) on destroy, then the project. Database volumes are kept. Without it, destroying a project that has services fails.
+data_source:
+  description: Looks up a project by `id` or by `name`.
+  lookup:
+    procedure: project.all
+    match: [name]

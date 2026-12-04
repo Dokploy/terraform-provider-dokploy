@@ -1,0 +1,39 @@
+name: environment
+description: |
+  An additional environment inside a project. The `production` environment that
+  every project starts with is not managed here: use the project's
+  `default_environment_id` and `default_environment_env`.
+id_field: environmentId
+operations:
+  create: { procedure: environment.create, follow_up_update: true }
+  read: { procedure: environment.one }
+  update: { procedure: environment.update }
+  delete: { procedure: environment.remove }
+attributes:
+  name:
+    not_one_of: [production]
+    description: Environment name. `production` is reserved for the project's default environment.
+  description:
+    clearable: true
+    description: Free-form description.
+  projectId:
+    description: Project the environment belongs to. Changing it replaces the environment.
+  env:
+    clearable: true
+    type: env_map
+    sensitive: true
+    description: Variables shared by the services in this environment, referenced as `$${{environment.NAME}}` in HCL. Authoritative, so omitting the attribute clears variables set in the Dokploy UI.
+  isDefault:
+    stable: true
+    description: Whether this is the project's default environment (only true for `production`, which this resource cannot create).
+extra_attributes:
+  force_destroy:
+    type: bool
+    default: false
+    description: Delete every service in the environment on destroy. Database volumes are kept. Without it, destroying an environment that has services fails.
+data_source:
+  description: Looks up an environment by `id`, or by `project_id` and `name` (including `production`).
+  lookup:
+    procedure: environment.byProjectId
+    params: { projectId: project_id }
+    match: [name]

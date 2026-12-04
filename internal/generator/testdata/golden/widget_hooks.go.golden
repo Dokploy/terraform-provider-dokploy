@@ -1,0 +1,5 @@
+package resources
+
+// widgetHooks customizes the generated dokploy_widget. Implement any of
+// the hook interfaces from runtime.go on it.
+type widgetHooks struct{}

@@ -1,0 +1,40 @@
+name: widget
+description: Fixture exercising every manifest feature.
+id_field: widgetId
+operations:
+  create: { procedure: widget.create, follow_up_update: true }
+  read: { procedure: widget.one }
+  update: { procedure: widget.update, full_replace: true }
+  delete: { procedure: widget.remove, verify_deleted: true, params: { force: force_destroy } }
+  move: { procedure: widget.move, attribute: environmentId }
+attributes:
+  appName: { computed: true, stable: true }
+  appNamePrefix: { source: create.appName, derive_on_read: app_name_prefix }
+  serverId: { replace: true }
+  env: { type: env_map, sensitive: true }
+  replicas: { type: int64, server_default: true }
+  port: { type: int64 }
+  enabled: { default: true }
+  status: { computed: true }
+  createdAt: { computed: true, stable: true }
+  password: { sensitive: true, server_default: true, create_default: "", write_only: true, redeploy: false }
+  health: { exclude: true }
+  name: { not_one_of: [reserved] }
+  tags: { update_via: hook, redeploy: true, clearable: true }
+extra_attributes:
+  force_destroy: { type: bool, default: false, description: Fixture extra. }
+blocks:
+  source:
+    description: Fixture block.
+    attributes:
+      image: { type: string, required: true }
+      path: { type: string, default: "/" }
+      paths: { type: string_list }
+      secret: { type: string, sensitive: true }
+      port: { type: int64, computed: true }
+deploy: { procedure: widget.deploy, list_procedure: widget.all }
+data_source:
+  lookup:
+    procedure: widget.all
+    params: { environmentId: environment_id }
+    match: [name]

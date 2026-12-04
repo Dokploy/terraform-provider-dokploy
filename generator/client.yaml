@@ -1,0 +1,10 @@
+# Procedures whose responses get typed Go structs even though no manifest
+# reads them directly.
+procedures:
+  - settings.getDokployVersion
+  - settings.isCloud
+  - organization.active
+  - deployment.one
+  - deployment.all
+  - deployment.allByCompose
+  - github.githubProviders

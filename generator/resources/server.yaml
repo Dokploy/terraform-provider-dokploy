@@ -1,0 +1,71 @@
+name: server
+description: |
+  A remote server Dokploy deploys to (or builds on). This resource manages the
+  server record only: run the server setup from the Dokploy UI after creating
+  it. Destroying a server that still has services fails, including services not
+  managed by Terraform.
+
+  On Dokploy Cloud, servers bought from Dokploy cannot be destroyed and their
+  connection settings (`ip_address`, `port`, `username`, `ssh_key_id`) cannot
+  change: use the `dokploy_server` data source or import them.
+id_field: serverId
+operations:
+  create: { procedure: server.create }
+  read: { procedure: server.one }
+  update: { procedure: server.update, full_replace: true }
+  delete: { procedure: server.remove }
+attributes:
+  name:
+    description: Server name.
+  description:
+    required: false
+    description: Free-form description.
+  ipAddress:
+    description: IP address or hostname Dokploy connects to over SSH.
+  port:
+    type: int64
+    default: 22
+    description: SSH port. Defaults to `22`.
+  username:
+    default: root
+    description: SSH user. Defaults to `root`.
+  sshKeyId:
+    required: false
+    description: Id of the `dokploy_ssh_key` used to connect.
+  serverType:
+    default: deploy
+    description: "`deploy` (runs services) or `build` (only builds images). Defaults to `deploy`."
+  enableDockerCleanup:
+    default: true
+    description: Schedule a daily Docker cleanup on the server. Defaults to `true`.
+  command:
+    clearable: true
+    update_via: hook
+    description: Custom setup script that replaces Dokploy's default setup command. Empty uses the default.
+  appName:
+    computed: true
+    stable: true
+    description: Internal name Dokploy uses for the server.
+  createdAt:
+    stable: true
+    description: Creation timestamp (ISO 8601).
+  organizationId:
+    stable: true
+    description: Organization that owns the server.
+  serverStatus:
+    stable: true
+    description: "`active` or `inactive` (Dokploy Cloud deactivates servers beyond the plan's quota)."
+  isCloudServer:
+    stable: true
+    description: Whether this is a server bought from Dokploy Cloud.
+  buildsConcurrency:
+    type: int64
+    stable: true
+    description: How many builds run at once on this server.
+  metricsConfig:
+    exclude: true
+data_source:
+  description: Looks up a server by `id` or by `name`. This is how you use servers bought from Dokploy Cloud.
+  lookup:
+    procedure: server.all
+    match: [name]

@@ -1,0 +1,25 @@
+name: port
+description: |
+  A port of an application published by Docker Swarm. Applies on the next
+  deploy of the application (use `dokploy_deployment` with `triggers`).
+id_field: portId
+operations:
+  create: { procedure: port.create }
+  read: { procedure: port.one }
+  update: { procedure: port.update, full_replace: true }
+  delete: { procedure: port.delete }
+attributes:
+  applicationId:
+    description: Application the port belongs to. Changing it replaces the port.
+  publishedPort:
+    type: int64
+    description: Port published on the host or the ingress network.
+  targetPort:
+    type: int64
+    description: Container port.
+  protocol:
+    default: tcp
+    description: "`tcp` or `udp`."
+  publishMode:
+    default: ingress
+    description: "`ingress` (routing mesh) or `host`."

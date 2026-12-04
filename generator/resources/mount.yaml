@@ -1,0 +1,45 @@
+name: mount
+description: |
+  A bind mount, named volume or file mounted into one service. Set exactly one
+  parent id. File mounts are written to disk at once; the others apply on the
+  next deploy of the service (use `dokploy_deployment` with `triggers`). The
+  `<app_name>-data` volume of databases is managed by Dokploy, not here.
+id_field: mountId
+operations:
+  create: { procedure: mounts.create }
+  read: { procedure: mounts.one }
+  update: { procedure: mounts.update }
+  delete: { procedure: mounts.remove }
+attributes:
+  type:
+    description: "`bind`, `volume` or `file`."
+  hostPath:
+    description: Host path for `bind` mounts.
+  volumeName:
+    description: Docker volume name for `volume` mounts.
+  filePath:
+    description: File name for `file` mounts.
+  content:
+    sensitive: true
+    description: File contents for `file` mounts. Sensitive, since config files often carry credentials.
+  mountPath:
+    description: Path inside the container.
+  serviceType: { exclude: true }
+  serviceId: { exclude: true }
+  expectedContent: { exclude: true }
+  applicationId: { exclude: true }
+  composeId: { exclude: true }
+  postgresId: { exclude: true }
+  mysqlId: { exclude: true }
+  mariadbId: { exclude: true }
+  mongoId: { exclude: true }
+  redisId: { exclude: true }
+  libsqlId: { exclude: true }
+extra_attributes:
+  application_id: { type: string, replace: true, description: Application to mount into. }
+  compose_id: { type: string, replace: true, description: Compose to mount into. }
+  postgres_id: { type: string, replace: true, description: Postgres database to mount into. }
+  mysql_id: { type: string, replace: true, description: MySQL database to mount into. }
+  mariadb_id: { type: string, replace: true, description: MariaDB database to mount into. }
+  mongo_id: { type: string, replace: true, description: MongoDB database to mount into. }
+  redis_id: { type: string, replace: true, description: Redis database to mount into. }

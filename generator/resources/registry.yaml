@@ -1,0 +1,45 @@
+name: registry
+description: |
+  A Docker registry Dokploy logs in to, used by applications to pull private
+  images and as the registry to push built images to. Creating or updating it
+  runs `docker login` on the Dokploy host (or on `login_server_id`), so the
+  credentials must be valid.
+id_field: registryId
+operations:
+  create: { procedure: registry.create }
+  read: { procedure: registry.one }
+  update: { procedure: registry.update }
+  delete: { procedure: registry.remove }
+attributes:
+  registryName:
+    description: Display name.
+  username:
+    description: Registry user.
+  password:
+    sensitive: true
+    no_readback: true
+    description: Registry password or token. Dokploy never returns it, so changes made outside Terraform are not detected.
+  registryUrl:
+    description: Registry host, for example `ghcr.io`. Empty means Docker Hub.
+  imagePrefix:
+    description: Prefix for pushed images, for example `ghcr.io/acme`.
+  registryType:
+    computed: true
+    stable: true
+    description: Registry type reported by Dokploy.
+  serverId:
+    rename: login_server_id
+    replace: true
+    no_readback: true
+    description: Server where `docker login` runs. Empty runs it on the Dokploy host. Required on Dokploy Cloud. Changing it replaces the registry.
+  organizationId:
+    stable: true
+    description: Organization that owns the registry.
+  createdAt:
+    stable: true
+    description: Creation timestamp (ISO 8601).
+data_source:
+  description: Looks up a registry by `id` or by `registry_name`. The password is not exposed.
+  lookup:
+    procedure: registry.all
+    match: [registry_name]

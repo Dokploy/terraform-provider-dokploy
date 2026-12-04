@@ -1,0 +1,62 @@
+name: domain
+description: |
+  A domain routed by Traefik to an application or to a service of a compose.
+  Set exactly one of `application_id` or `compose_id`. Application domains
+  apply at once; compose domains need a redeploy of the compose, which a
+  `dokploy_deployment` whose `triggers` hash the domain performs. Roles with
+  allowed-domain restrictions get a clear error for hosts outside their list.
+id_field: domainId
+operations:
+  create: { procedure: domain.create }
+  read: { procedure: domain.one }
+  update: { procedure: domain.update }
+  delete: { procedure: domain.delete }
+attributes:
+  host:
+    description: Host name, e.g. `app.example.com`.
+  path:
+    server_default: true
+    description: Path prefix routed to the service.
+  port:
+    server_default: true
+    type: int64
+    description: Container port Traefik forwards to.
+  https:
+    server_default: true
+    description: Serve the domain over HTTPS.
+  certificateType:
+    server_default: true
+    description: "`letsencrypt`, `none` or `custom`."
+  customCertResolver:
+    description: Traefik certificate resolver when `certificate_type` is `custom`.
+  customEntrypoint:
+    description: Traefik entrypoint instead of web/websecure.
+  internalPath:
+    server_default: true
+    description: Path the request is rewritten to inside the container.
+  stripPath:
+    server_default: true
+    description: Strip `path` before forwarding.
+  middlewares:
+    type: string_list
+    description: Extra Traefik middlewares.
+  forwardAuthEnabled:
+    server_default: true
+    description: Protect the domain with the instance's forward auth (SSO).
+  applicationId:
+    description: Application the domain routes to. Exactly one of `application_id` and `compose_id`. Changing it replaces the domain.
+  composeId:
+    description: Compose the domain routes to; needs `service_name`. Changing it replaces the domain.
+  serviceName:
+    description: Service of the compose file that receives the traffic. Required with `compose_id`.
+  enabled:
+    default: true
+    update_via: hook
+    description: Whether Traefik routes the domain. Dokploy creates domains enabled, so `false` is applied with an update right after create.
+  createdAt:
+    computed: true
+    stable: true
+    description: Creation timestamp (ISO 8601).
+  domainType: { exclude: true }
+  previewDeploymentId: { exclude: true }
+  uniqueConfigKey: { exclude: true }

@@ -1,0 +1,69 @@
+name: database_backup
+description: |
+  A scheduled backup of a database to a `dokploy_destination`. Set exactly one
+  of `postgres_id`, `mysql_id`, `mariadb_id`, `mongo_id` or `compose_id`. For a
+  compose service, also set `database_type`, `service_name` and `metadata`.
+id_field: backupId
+operations:
+  create: { procedure: backup.create }
+  read: { procedure: backup.one }
+  update: { procedure: backup.update, full_replace: true }
+  delete: { procedure: backup.remove }
+attributes:
+  postgresId:
+    description: Postgres database to back up. Changing it replaces the backup.
+  mysqlId:
+    description: MySQL database to back up. Changing it replaces the backup.
+  mariadbId:
+    description: MariaDB database to back up. Changing it replaces the backup.
+  mongoId:
+    description: MongoDB database to back up. Changing it replaces the backup.
+  composeId:
+    description: Compose service whose database container is backed up. Changing it replaces the backup.
+  libsqlId:
+    exclude: true
+  userId:
+    exclude: true
+  metadata:
+    exclude: true
+  databaseType:
+    server_default: true
+    required: false
+    description: Database engine. Derived from the parent id for databases; required with `compose_id`.
+  backupType:
+    computed: true
+    stable: true
+    description: "`database` or `compose`, derived from the parent."
+  destinationId:
+    description: Destination the backups are uploaded to.
+  schedule:
+    description: Cron expression, for example `0 3 * * *`.
+  prefix:
+    description: Folder inside the bucket.
+  database:
+    description: Name of the database to dump.
+  keepLatestCount:
+    type: int64
+    description: How many backups to keep in the destination. Unset keeps all.
+  enabled:
+    default: true
+    description: Whether the schedule runs. Defaults to `true`.
+  customName:
+    clearable: true
+    description: Custom file name prefix for the backup files.
+  serviceName:
+    description: Compose service that runs the database (only with `compose_id`).
+  includeEncryptionKey:
+    server_default: true
+    description: Store the destination's encryption key alongside encrypted backups.
+  appName:
+    computed: true
+    stable: true
+    description: Internal name Dokploy uses for the backup files.
+extra_attributes:
+  metadata:
+    type: string_map
+    sensitive: true
+    optional: true
+    description: >-
+      Credentials of the database inside a compose service (only with `compose_id`), keyed as Dokploy expects for `database_type`, for example `{ databaseUser = "app" }` for postgres, `{ databaseUser = "app", databasePassword = "..." }` for mariadb and mongo, or `{ databaseRootPassword = "..." }` for mysql.

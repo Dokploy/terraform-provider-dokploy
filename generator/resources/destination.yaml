@@ -1,0 +1,56 @@
+name: destination
+description: |
+  An S3-compatible bucket that database and volume backups are uploaded to.
+  Set `verify = true` to have Dokploy list the bucket with these credentials
+  before saving.
+id_field: destinationId
+operations:
+  create: { procedure: destination.create }
+  read: { procedure: destination.one }
+  update: { procedure: destination.update, full_replace: true }
+  delete: { procedure: destination.remove }
+attributes:
+  name:
+    description: Destination name.
+  provider:
+    rename: s3_provider
+    required: false
+    description: rclone S3 provider, for example `AWS`, `Cloudflare`, `Minio` or `Other`.
+  accessKey:
+    sensitive: true
+    description: Access key id.
+  secretAccessKey:
+    sensitive: true
+    description: Secret access key.
+  bucket:
+    description: Bucket name.
+  region:
+    description: Bucket region.
+  endpoint:
+    description: S3 endpoint URL, for example `https://s3.amazonaws.com`.
+  additionalFlags:
+    exclude: true
+  encryptionEnabled:
+    server_default: true
+    description: Encrypt backups with rclone crypt before uploading.
+  encryptionKey:
+    sensitive: true
+    replace: true
+    description: Encryption password (at least 16 characters). Dokploy does not allow changing it, so changing it replaces the destination. Keep a copy, since backups cannot be restored without it.
+  serverId:
+    clearable: true
+    description: Server that runs the `verify` check. Required for `verify` on Dokploy Cloud.
+  organizationId:
+    stable: true
+    description: Organization that owns the destination.
+  createdAt:
+    stable: true
+    description: Creation timestamp (ISO 8601).
+extra_attributes:
+  additional_flags:
+    type: string_list
+    description: 'Extra rclone flags added to every command, for example `["--s3-acl=private"]`.'
+  verify:
+    type: bool
+    default: false
+    description: Before creating or updating, check the credentials by listing the bucket (`destination.testConnection`).

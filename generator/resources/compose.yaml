@@ -1,0 +1,175 @@
+name: compose
+description: |
+  A Docker Compose (or Swarm stack) service. Set exactly one source block
+  (`github`, `gitlab`, `bitbucket`, `gitea`, `git` or `raw`). By default the
+  compose is deployed after create and after every change that affects the
+  running services; a failed deploy never taints the resource, it sets
+  `last_deployment_status` and the next plan proposes a redeploy. On create a
+  failed deploy is a warning (the apply exits 0); on update it is an error.
+
+  Compose domains and mounts need a redeploy to apply: use `dokploy_deployment`
+  with `triggers` that hash them.
+id_field: composeId
+operations:
+  create: { procedure: compose.create, follow_up_update: true }
+  read: { procedure: compose.one }
+  update: { procedure: compose.update }
+  delete: { procedure: compose.delete, params: { deleteVolumes: delete_volumes_on_destroy } }
+  move: { procedure: compose.move, attribute: environmentId }
+attributes:
+  name:
+    description: Display name.
+  description:
+    description: Free-form description.
+  environmentId:
+    description: Environment the compose belongs to. Changing it moves the compose without replacing or redeploying it.
+  serverId:
+    server_default: true
+    replace: true
+    description: Remote server that runs the compose. Null runs it on the Dokploy host (required in Dokploy Cloud). Changing it replaces the compose.
+  appName:
+    computed: true
+    stable: true
+    description: Compose project name, generated from `app_name_prefix` plus a random suffix.
+  appNamePrefix:
+    source: create.appName
+    derive_on_read: app_name_prefix
+    description: Prefix of the compose project name. Dokploy appends a random suffix. Changing it replaces the compose.
+  composeType:
+    server_default: true
+    description: "`docker-compose` or `stack` (Swarm)."
+  env:
+    type: env_map
+    sensitive: true
+    update_via: hook
+    redeploy: true
+    description: Environment variables, written with `compose.saveEnvironment` (needs the `envVars:write` permission). Serialized as dotenv; comments and ordering edited in the UI are not kept. Write Dokploy references as `$${{project.NAME}}`. Authoritative, so omitting the attribute clears variables set in the Dokploy UI.
+  createEnvFile:
+    default: true
+    update_via: hook
+    redeploy: true
+    description: Write the variables to a `.env` file next to the compose file.
+  composePath:
+    server_default: true
+    description: Path of the compose file inside the repository (git sources).
+  command:
+    clearable: true
+    description: Overrides the generated `docker compose` command.
+  randomize:
+    server_default: true
+    description: Add `suffix` to the compose volumes, networks and services so several copies can run on one server.
+  suffix:
+    clearable: true
+    description: Suffix used by `randomize`.
+  isolatedDeployment:
+    server_default: true
+    description: Run the compose in its own network.
+  isolatedDeploymentsVolume:
+    server_default: true
+    description: Also isolate volumes when `isolated_deployment` is true.
+  pullImages:
+    server_default: true
+    description: Pull images before every deploy.
+  enableSubmodules:
+    server_default: true
+    description: Clone git submodules.
+  autoDeploy:
+    server_default: true
+    description: Deploy on pushes received by the git provider webhook.
+  refreshToken:
+    computed: true
+    stable: true
+    sensitive: true
+    description: Token for the compose deploy webhook.
+  composeStatus:
+    computed: true
+    description: Status Dokploy reports for the compose (idle, running, done, error).
+  createdAt:
+    computed: true
+    stable: true
+    description: Creation timestamp (ISO 8601).
+  composeFile: { exclude: true }
+  sourceType: { exclude: true }
+  repository: { exclude: true }
+  owner: { exclude: true }
+  branch: { exclude: true }
+  triggerType: { exclude: true }
+  watchPaths: { exclude: true }
+  githubId: { exclude: true }
+  gitlabId: { exclude: true }
+  gitlabProjectId: { exclude: true }
+  gitlabRepository: { exclude: true }
+  gitlabOwner: { exclude: true }
+  gitlabBranch: { exclude: true }
+  gitlabPathNamespace: { exclude: true }
+  giteaId: { exclude: true }
+  giteaRepository: { exclude: true }
+  giteaOwner: { exclude: true }
+  giteaBranch: { exclude: true }
+  bitbucketId: { exclude: true }
+  bitbucketRepository: { exclude: true }
+  bitbucketRepositorySlug: { exclude: true }
+  bitbucketOwner: { exclude: true }
+  bitbucketBranch: { exclude: true }
+  customGitUrl: { exclude: true }
+  customGitBranch: { exclude: true }
+  customGitSSHKeyId: { exclude: true }
+  icon: { exclude: true }
+  serviceNetworks: { exclude: true }
+  hasGitProviderAccess: { exclude: true }
+  unauthorizedProvider: { exclude: true }
+extra_attributes:
+  delete_volumes_on_destroy:
+    type: bool
+    default: false
+    description: Also delete the compose volumes when the resource is destroyed.
+blocks:
+  github:
+    description: Clone from a repository of a GitHub App configured in Dokploy (see the `dokploy_github_provider` data source).
+    attributes:
+      github_id: { type: string, required: true, description: GitHub provider id. }
+      owner: { type: string, required: true, description: Repository owner. }
+      repository: { type: string, required: true, description: Repository name. }
+      branch: { type: string, required: true, description: Branch to deploy. }
+      trigger_type: { type: string, default: push, description: "Auto deploy on `push` or on `tag`." }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  gitlab:
+    description: Clone from a repository of a GitLab provider configured in Dokploy.
+    attributes:
+      gitlab_id: { type: string, required: true, description: GitLab provider id. }
+      project_id: { type: int64, required: true, description: GitLab project id. }
+      owner: { type: string, required: true, description: Repository owner. }
+      repository: { type: string, required: true, description: Repository name. }
+      path_namespace: { type: string, required: true, description: Full project path (namespace/repository). }
+      branch: { type: string, required: true, description: Branch to deploy. }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  bitbucket:
+    description: Clone from a repository of a Bitbucket provider configured in Dokploy.
+    attributes:
+      bitbucket_id: { type: string, required: true, description: Bitbucket provider id. }
+      owner: { type: string, required: true, description: Workspace. }
+      repository: { type: string, required: true, description: Repository name. }
+      repository_slug: { type: string, description: "Repository slug, when it differs from the name." }
+      branch: { type: string, required: true, description: Branch to deploy. }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  gitea:
+    description: Clone from a repository of a Gitea provider configured in Dokploy.
+    attributes:
+      gitea_id: { type: string, required: true, description: Gitea provider id. }
+      owner: { type: string, required: true, description: Repository owner. }
+      repository: { type: string, required: true, description: Repository name. }
+      branch: { type: string, required: true, description: Branch to deploy. }
+      watch_paths: { type: string_list, description: Only auto deploy when these paths change. }
+  git:
+    description: Clone from any git URL (public, or private with `ssh_key_id`).
+    attributes:
+      url: { type: string, required: true, description: Repository URL (https or ssh). }
+      branch: { type: string, required: true, description: Branch to deploy. }
+      ssh_key_id: { type: string, description: "`dokploy_ssh_key` used to clone private repositories." }
+  raw:
+    description: Compose file given inline.
+    attributes:
+      compose_file: { type: string, required: true, description: "Contents of the compose file, for example `file(\"docker-compose.yml\")`." }
+deploy:
+  procedure: compose.deploy
+  list_procedure: deployment.allByCompose

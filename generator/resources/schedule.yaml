@@ -1,0 +1,63 @@
+name: schedule
+description: |
+  A scheduled job. `schedule_type` picks the target: `application` or `compose`
+  run `command` inside the service's container (set `application_id` or
+  `compose_id`), `server` runs `script` on a remote server (`server_id`), and
+  `dokploy-server` runs `script` on the Dokploy host (self-hosted only). The
+  `server` and `dokploy-server` types need an owner or admin API key.
+id_field: scheduleId
+operations:
+  create: { procedure: schedule.create }
+  read: { procedure: schedule.one }
+  update: { procedure: schedule.update, full_replace: true }
+  delete: { procedure: schedule.delete }
+attributes:
+  scheduleId:
+    exclude: true
+  scheduleType:
+    required: true
+    replace: true
+    description: "`application`, `compose`, `server` or `dokploy-server`. Changing it replaces the schedule."
+  applicationId:
+    replace: true
+    description: Application to run `command` in (`schedule_type = "application"`). Changing it replaces the schedule.
+  composeId:
+    replace: true
+    description: Compose service to run `command` in (`schedule_type = "compose"`). Changing it replaces the schedule.
+  serverId:
+    replace: true
+    description: Server to run `script` on (`schedule_type = "server"`). Changing it replaces the schedule.
+  serviceName:
+    description: Compose service whose container runs `command` (only with `compose_id`).
+  name:
+    description: Schedule name.
+  description:
+    description: Free-form description.
+  cronExpression:
+    description: Cron expression, for example `0 3 * * *`.
+  command:
+    clearable: true
+    create_default: ""
+    description: Command run inside the container (`application` and `compose` types).
+  script:
+    sensitive: true
+    description: Shell script run on the host (`server` and `dokploy-server` types). Sensitive, since scripts often carry credentials.
+  shellType:
+    default: bash
+    description: "`bash` or `sh`. Defaults to `bash`."
+  timezone:
+    description: IANA time zone for `cron_expression`, for example `Europe/Madrid`. Unset uses the server's time zone.
+  enabled:
+    default: true
+    description: Whether the schedule runs. Defaults to `true`.
+  appName:
+    computed: true
+    stable: true
+    description: Internal name Dokploy uses for the schedule.
+  organizationId:
+    stable: true
+    description: Organization of a `dokploy-server` schedule.
+  createdAt:
+    computed: true
+    stable: true
+    description: Creation timestamp (ISO 8601).

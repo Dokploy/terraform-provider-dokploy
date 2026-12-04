@@ -1,0 +1,70 @@
+name: volume_backup
+description: |
+  A scheduled backup of a Docker volume to a `dokploy_destination`. Set exactly
+  one of the service ids. The volume must be mounted by that service; for a
+  database's data volume, use the database resource's `data_volume_name`.
+id_field: volumeBackupId
+operations:
+  create: { procedure: volumeBackups.create }
+  read: { procedure: volumeBackups.one }
+  update: { procedure: volumeBackups.update, full_replace: true }
+  delete: { procedure: volumeBackups.delete }
+attributes:
+  applicationId:
+    replace: true
+    description: Application that mounts the volume. Changing it replaces the backup.
+  composeId:
+    replace: true
+    description: Compose service that mounts the volume. Changing it replaces the backup.
+  postgresId:
+    replace: true
+    description: Postgres database that mounts the volume. Changing it replaces the backup.
+  mysqlId:
+    replace: true
+    description: MySQL database that mounts the volume. Changing it replaces the backup.
+  mariadbId:
+    replace: true
+    description: MariaDB database that mounts the volume. Changing it replaces the backup.
+  mongoId:
+    replace: true
+    description: MongoDB database that mounts the volume. Changing it replaces the backup.
+  redisId:
+    replace: true
+    description: Redis database that mounts the volume. Changing it replaces the backup.
+  libsqlId:
+    replace: true
+    description: libSQL database that mounts the volume. Changing it replaces the backup.
+  serviceType:
+    computed: true
+    stable: true
+    description: Kind of service, derived from the id that is set.
+  serviceName:
+    type: string
+    description: Compose service that mounts the volume (only with `compose_id`).
+  name:
+    description: Backup name.
+  volumeName:
+    description: Docker volume to back up.
+  prefix:
+    description: Folder inside the bucket.
+  cronExpression:
+    description: Cron expression, for example `0 3 * * *`.
+  destinationId:
+    description: Destination the backups are uploaded to.
+  keepLatestCount:
+    type: int64
+    description: How many backups to keep in the destination. Unset keeps all.
+  enabled:
+    default: true
+    description: Whether the schedule runs. Defaults to `true`.
+  turnOff:
+    server_default: true
+    description: Stop the service while the volume is copied, for a consistent backup.
+  createdAt:
+    computed: true
+    stable: true
+    description: Creation timestamp (ISO 8601).
+  appName:
+    computed: true
+    stable: true
+    description: Internal name Dokploy uses for the backup files.

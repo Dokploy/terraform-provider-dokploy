@@ -1,0 +1,11 @@
+name: organization
+resource: false
+description: The organization the provider's API key belongs to.
+id_field: id
+operations:
+  read: { procedure: organization.active }
+data_source:
+  description: |
+    The organization the provider's API key belongs to. Each API key is bound to
+    one organization: use a precondition on this data source to assert that a key
+    points at the expected organization, and provider aliases to manage several.

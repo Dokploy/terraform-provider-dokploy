@@ -1,0 +1,40 @@
+name: ssh_key
+description: |
+  An SSH key stored in Dokploy, used to connect to remote servers and to clone
+  private git repositories. Generate the key pair with the `hashicorp/tls`
+  provider's `tls_private_key` resource. The private key is kept from the
+  configuration: Dokploy only returns it to owner and admin API keys, so it is
+  read on import but changes made outside Terraform are not detected.
+id_field: sshKeyId
+operations:
+  create: { procedure: sshKey.create }
+  read: { procedure: sshKey.one }
+  update: { procedure: sshKey.update }
+  delete: { procedure: sshKey.remove }
+attributes:
+  name:
+    description: Key name.
+  description:
+    description: Free-form description.
+  privateKey:
+    sensitive: true
+    no_readback: true
+    description: Private key, either OpenSSH (`-----BEGIN OPENSSH PRIVATE KEY-----`, for example `tls_private_key.private_key_openssh`) or RSA PEM (`-----BEGIN RSA PRIVATE KEY-----`). Changing it replaces the key. Only read on import, and only by owner and admin API keys, so changes made outside Terraform are not detected.
+  publicKey:
+    description: Public key in `authorized_keys` format (`ssh-ed25519 ...` or `ssh-rsa ...`). Changing it replaces the key.
+  organizationId:
+    computed: true
+    stable: true
+    description: Organization that owns the key.
+  lastUsedAt:
+    computed: true
+    description: When Dokploy last used the key (ISO 8601).
+  createdAt:
+    stable: true
+    description: Creation timestamp (ISO 8601).
+data_source:
+  description: Looks up an SSH key by `id` or by `name`. The private key is not exposed.
+  lookup:
+    procedure: sshKey.all
+    match: [name]
+  exclude: [private_key]

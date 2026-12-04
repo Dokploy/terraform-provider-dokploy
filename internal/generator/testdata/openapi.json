@@ -1,0 +1,915 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "fixture",
+  "version": "1"
+ },
+ "paths": {
+  "/widget.create": {
+   "post": {
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string",
+          "minLength": 1
+         },
+         "appName": {
+          "type": "string"
+         },
+         "environmentId": {
+          "type": "string"
+         },
+         "description": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "password": {
+          "type": "string"
+         },
+         "serverId": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "name",
+         "environmentId"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "widgetId": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "description": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "appName": {
+           "type": "string"
+          },
+          "env": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "environmentId": {
+           "type": "string"
+          },
+          "replicas": {
+           "type": "number"
+          },
+          "port": {
+           "anyOf": [
+            {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "enabled": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "idle",
+            "running",
+            "done",
+            "error"
+           ]
+          },
+          "tags": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "password": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string"
+          },
+          "health": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "Test": {
+               "type": "array",
+               "items": {
+                "type": "string"
+               }
+              }
+             }
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "owner": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "name"
+           ]
+          }
+         },
+         "required": [
+          "widgetId",
+          "name",
+          "description",
+          "appName",
+          "env",
+          "environmentId",
+          "replicas",
+          "port",
+          "enabled",
+          "status",
+          "tags",
+          "password",
+          "createdAt",
+          "health",
+          "owner"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/widget.one": {
+   "get": {
+    "parameters": [
+     {
+      "in": "query",
+      "name": "widgetId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "widgetId": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "description": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "appName": {
+           "type": "string"
+          },
+          "env": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "environmentId": {
+           "type": "string"
+          },
+          "replicas": {
+           "type": "number"
+          },
+          "port": {
+           "anyOf": [
+            {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "enabled": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "idle",
+            "running",
+            "done",
+            "error"
+           ]
+          },
+          "tags": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "password": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string"
+          },
+          "health": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "Test": {
+               "type": "array",
+               "items": {
+                "type": "string"
+               }
+              }
+             }
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "owner": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "name"
+           ]
+          }
+         },
+         "required": [
+          "widgetId",
+          "name",
+          "description",
+          "appName",
+          "env",
+          "environmentId",
+          "replicas",
+          "port",
+          "enabled",
+          "status",
+          "tags",
+          "password",
+          "createdAt",
+          "health",
+          "owner"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/widget.update": {
+   "post": {
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "widgetId": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "description": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "env": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "replicas": {
+          "type": "number"
+         },
+         "port": {
+          "anyOf": [
+           {
+            "type": "number"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "enabled": {
+          "type": "boolean"
+         },
+         "status": {
+          "type": "string",
+          "enum": [
+           "idle",
+           "running",
+           "done",
+           "error"
+          ]
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "password": {
+          "type": "string"
+         },
+         "createdAt": {
+          "type": "string"
+         },
+         "health": {
+          "anyOf": [
+           {
+            "type": "object",
+            "properties": {
+             "Test": {
+              "type": "array",
+              "items": {
+               "type": "string"
+              }
+             }
+            }
+           },
+           {
+            "type": "null"
+           }
+          ]
+         }
+        },
+        "required": [
+         "widgetId"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "widgetId": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "description": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "appName": {
+           "type": "string"
+          },
+          "env": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "environmentId": {
+           "type": "string"
+          },
+          "replicas": {
+           "type": "number"
+          },
+          "port": {
+           "anyOf": [
+            {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "enabled": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "idle",
+            "running",
+            "done",
+            "error"
+           ]
+          },
+          "tags": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "password": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string"
+          },
+          "health": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "Test": {
+               "type": "array",
+               "items": {
+                "type": "string"
+               }
+              }
+             }
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "owner": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "name"
+           ]
+          }
+         },
+         "required": [
+          "widgetId",
+          "name",
+          "description",
+          "appName",
+          "env",
+          "environmentId",
+          "replicas",
+          "port",
+          "enabled",
+          "status",
+          "tags",
+          "password",
+          "createdAt",
+          "health",
+          "owner"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/widget.remove": {
+   "post": {
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "widgetId": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "widgetId"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {},
+         "additionalProperties": false
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/widget.move": {
+   "post": {
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "widgetId": {
+          "type": "string"
+         },
+         "targetEnvironmentId": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "widgetId",
+         "targetEnvironmentId"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "widgetId": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string"
+          },
+          "description": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "appName": {
+           "type": "string"
+          },
+          "env": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "environmentId": {
+           "type": "string"
+          },
+          "replicas": {
+           "type": "number"
+          },
+          "port": {
+           "anyOf": [
+            {
+             "anyOf": [
+              {
+               "type": "number"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "enabled": {
+           "type": "boolean"
+          },
+          "status": {
+           "type": "string",
+           "enum": [
+            "idle",
+            "running",
+            "done",
+            "error"
+           ]
+          },
+          "tags": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "password": {
+           "type": "string"
+          },
+          "createdAt": {
+           "type": "string"
+          },
+          "health": {
+           "anyOf": [
+            {
+             "type": "object",
+             "properties": {
+              "Test": {
+               "type": "array",
+               "items": {
+                "type": "string"
+               }
+              }
+             }
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "owner": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "name"
+           ]
+          }
+         },
+         "required": [
+          "widgetId",
+          "name",
+          "description",
+          "appName",
+          "env",
+          "environmentId",
+          "replicas",
+          "port",
+          "enabled",
+          "status",
+          "tags",
+          "password",
+          "createdAt",
+          "health",
+          "owner"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/widget.deploy": {
+   "post": {
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "widgetId": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "widgetId"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {},
+         "additionalProperties": false
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/widget.all": {
+   "get": {
+    "parameters": [
+     {
+      "in": "query",
+      "name": "environmentId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "ok",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "widgetId": {
+            "type": "string"
+           },
+           "name": {
+            "type": "string"
+           },
+           "description": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "appName": {
+            "type": "string"
+           },
+           "env": {
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "environmentId": {
+            "type": "string"
+           },
+           "replicas": {
+            "type": "number"
+           },
+           "port": {
+            "anyOf": [
+             {
+              "anyOf": [
+               {
+                "type": "number"
+               },
+               {
+                "type": "null"
+               }
+              ]
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "enabled": {
+            "type": "boolean"
+           },
+           "status": {
+            "type": "string",
+            "enum": [
+             "idle",
+             "running",
+             "done",
+             "error"
+            ]
+           },
+           "tags": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "password": {
+            "type": "string"
+           },
+           "createdAt": {
+            "type": "string"
+           },
+           "health": {
+            "anyOf": [
+             {
+              "type": "object",
+              "properties": {
+               "Test": {
+                "type": "array",
+                "items": {
+                 "type": "string"
+                }
+               }
+              }
+             },
+             {
+              "type": "null"
+             }
+            ]
+           },
+           "owner": {
+            "type": "object",
+            "properties": {
+             "name": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "name"
+            ]
+           }
+          },
+          "required": [
+           "widgetId",
+           "name",
+           "description",
+           "appName",
+           "env",
+           "environmentId",
+           "replicas",
+           "port",
+           "enabled",
+           "status",
+           "tags",
+           "password",
+           "createdAt",
+           "health",
+           "owner"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
