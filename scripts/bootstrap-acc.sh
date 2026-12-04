@@ -25,7 +25,8 @@ dokploy_image="${DOKPLOY_IMAGE:-dokploy/dokploy:${version}}"
 postgres_image="${POSTGRES_IMAGE:-postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a}"
 traefik_image="${TRAEFIK_IMAGE:-traefik:v3.8.0}"
 owner_email="${OWNER_EMAIL:-acc-owner@example.com}"
-owner_password="${OWNER_PASSWORD:-$(openssl rand -hex 16)}"
+# Dokploy requires upper and lower case letters, a digit and a symbol.
+owner_password="${OWNER_PASSWORD:-Acc-$(openssl rand -hex 16)-Z9}"
 base_url="http://127.0.0.1:3000"
 
 log() { printf '==> %s\n' "$*" >&2; }
@@ -122,7 +123,8 @@ if ! docker container inspect dokploy-traefik >/dev/null 2>&1; then
 fi
 
 cookies="$(mktemp)"
-trap 'rm -f "$cookies"' EXIT
+signup_out="$(mktemp)"
+trap 'rm -f "$cookies" "$signup_out"' EXIT
 
 # Versions with the GHSA-9hgx-w85w-vrv3 fix require the setup token for the
 # first sign-up.
@@ -134,12 +136,12 @@ fi
 
 log "Creating the owner account"
 signup_body="$(jq -n --arg e "$owner_email" --arg p "$owner_password" '{email: $e, password: $p, name: "Acceptance", lastName: "Tests"}')"
-status="$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" \
+status="$(curl -sS -o "$signup_out" -w '%{http_code}' -c "$cookies" \
   -H 'Content-Type: application/json' "${setup_header[@]}" \
   -d "$signup_body" "$base_url/api/auth/sign-up/email")"
 case "$status" in
   200 | 201) ;;
-  *) log "sign-up returned HTTP $status (owner may already exist), trying to log in" ;;
+  *) log "sign-up returned HTTP $status: $(head -c 300 "$signup_out"); trying to log in" ;;
 esac
 
 log "Logging in"
