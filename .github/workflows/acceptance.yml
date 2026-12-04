@@ -2,14 +2,13 @@ name: Acceptance
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       dokploy_version:
         description: Dokploy image tag (defaults to .dokploy-version)
         required: false
-  schedule:
-    # Nightly against canary: early warning only, never blocks.
-    - cron: "17 4 * * *"
 
 permissions:
   contents: read
@@ -22,7 +21,6 @@ jobs:
   acceptance:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    continue-on-error: ${{ github.event_name == 'schedule' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,7 +34,7 @@ jobs:
           terraform_wrapper: false
       - name: Install Dokploy
         env:
-          DOKPLOY_VERSION: ${{ github.event_name == 'schedule' && 'canary' || inputs.dokploy_version }}
+          DOKPLOY_VERSION: ${{ inputs.dokploy_version }}
         run: |
           if [ -z "$DOKPLOY_VERSION" ]; then unset DOKPLOY_VERSION; fi
           scripts/bootstrap-acc.sh
