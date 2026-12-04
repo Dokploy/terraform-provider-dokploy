@@ -146,9 +146,15 @@ esac
 
 log "Logging in"
 login_body="$(jq -n --arg e "$owner_email" --arg p "$owner_password" '{email: $e, password: $p}')"
-curl -fsS -o /dev/null -c "$cookies" -b "$cookies" \
+# No cookies on sign-in: Better Auth checks the Origin of requests that carry
+# them, and 127.0.0.1 is not a trusted origin on a fresh install.
+status="$(curl -sS -o "$signup_out" -w '%{http_code}' -c "$cookies" \
   -H 'Content-Type: application/json' \
-  -d "$login_body" "$base_url/api/auth/sign-in/email" || die "login failed"
+  -d "$login_body" "$base_url/api/auth/sign-in/email")"
+case "$status" in
+  200) ;;
+  *) die "login returned HTTP $status: $(head -c 300 "$signup_out")" ;;
+esac
 
 org_id="$(curl -fsS -b "$cookies" "$base_url/api/organization.active" | jq -r '.id // empty')"
 [ -n "$org_id" ] || die "the owner has no active organization"
