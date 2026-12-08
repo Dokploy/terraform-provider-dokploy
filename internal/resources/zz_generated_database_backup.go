@@ -29,6 +29,8 @@ var (
 	_ resource.ResourceWithIdentity    = (*databaseBackupResource)(nil)
 )
 
+var _ CreateLookupHook[DatabaseBackupModel] = databaseBackupHooks{}
+
 func NewDatabaseBackupResource() resource.Resource {
 	return &databaseBackupResource{hooks: databaseBackupHooks{}}
 }
@@ -329,12 +331,23 @@ func (r *databaseBackupResource) Create(ctx context.Context, req resource.Create
 			return
 		}
 	}
+	lookup := r.hooks.(CreateLookupHook[DatabaseBackupModel])
+	existing, err := lookup.ExistingIDs(ctx, hc, &plan)
+	if err != nil {
+		resp.Diagnostics.AddError("Error creating dokploy_database_backup", err.Error())
+		return
+	}
 	raw, err := hc.Client.MutateRaw(ctx, "backup.create", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating dokploy_database_backup", err.Error())
 		return
 	}
-	id, err := idFromResponse(raw, "", "backupId")
+	var id string
+	if createReturnedNothing(raw) {
+		id, err = lookup.FindCreated(ctx, hc, &plan, existing)
+	} else {
+		id, err = idFromResponse(raw, "", "backupId")
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating dokploy_database_backup", err.Error())
 		return

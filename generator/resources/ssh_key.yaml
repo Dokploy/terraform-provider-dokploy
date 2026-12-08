@@ -7,7 +7,7 @@ description: |
   read on import but changes made outside Terraform are not detected.
 id_field: sshKeyId
 operations:
-  create: { procedure: sshKey.create }
+  create: { procedure: sshKey.create, lookup_created: true }
   read: { procedure: sshKey.one }
   update: { procedure: sshKey.update }
   delete: { procedure: sshKey.remove }

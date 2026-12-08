@@ -43,6 +43,9 @@ type Operation struct {
 	ResponsePath string `yaml:"response_path"`
 	// FollowUpUpdate sends update-only attributes right after create.
 	FollowUpUpdate bool `yaml:"follow_up_update"`
+	// LookupCreated finds the created object through the resource's
+	// CreateLookupHook when the create procedure returns no body.
+	LookupCreated bool `yaml:"lookup_created"`
 	// FullReplace sends every update input, filling the ones Terraform does
 	// not manage with the last read values.
 	FullReplace bool `yaml:"full_replace"`

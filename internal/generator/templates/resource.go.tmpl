@@ -40,6 +40,10 @@ var (
 	_ resource.ResourceWithModifyPlan  = (*{{.Lower}}Resource)(nil)
 	_ resource.ResourceWithIdentity    = (*{{.Lower}}Resource)(nil)
 )
+{{- if .M.Operations.Create.LookupCreated}}
+
+var _ CreateLookupHook[{{.Camel}}Model] = {{.Lower}}Hooks{}
+{{- end}}
 
 func New{{.Camel}}Resource() resource.Resource {
 	return &{{.Lower}}Resource{hooks: {{.Lower}}Hooks{}}
@@ -236,12 +240,29 @@ func (r *{{.Lower}}Resource) Create(ctx context.Context, req resource.CreateRequ
 			return
 		}
 	}
+{{- if .M.Operations.Create.LookupCreated}}
+	lookup := r.hooks.(CreateLookupHook[{{.Camel}}Model])
+	existing, err := lookup.ExistingIDs(ctx, hc, &plan)
+	if err != nil {
+		resp.Diagnostics.AddError("Error creating {{.TypeName}}", err.Error())
+		return
+	}
+{{- end}}
 	raw, err := hc.Client.MutateRaw(ctx, "{{.M.Operations.Create.Procedure}}", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating {{.TypeName}}", err.Error())
 		return
 	}
+{{- if .M.Operations.Create.LookupCreated}}
+	var id string
+	if createReturnedNothing(raw) {
+		id, err = lookup.FindCreated(ctx, hc, &plan, existing)
+	} else {
+		id, err = idFromResponse(raw, "{{.M.Operations.Create.ResponsePath}}", "{{.M.IDField}}")
+	}
+{{- else}}
 	id, err := idFromResponse(raw, "{{.M.Operations.Create.ResponsePath}}", "{{.M.IDField}}")
+{{- end}}
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating {{.TypeName}}", err.Error())
 		return

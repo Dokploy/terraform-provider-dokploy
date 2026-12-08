@@ -27,6 +27,71 @@ var (
 	_ AfterReadHook[DatabaseBackupModel, client.BackupOneOutput] = databaseBackupHooks{}
 )
 
+type backupListItem struct {
+	BackupId      string  `json:"backupId"`
+	DestinationId string  `json:"destinationId"`
+	Schedule      string  `json:"schedule"`
+	Prefix        string  `json:"prefix"`
+	Database      string  `json:"database"`
+	ServiceName   *string `json:"serviceName"`
+}
+
+// parentBackups lists the parent's backups through its `.one`, which embeds
+// them: Dokploy has no backup list procedure.
+func parentBackups(ctx context.Context, hc *HookContext, plan *DatabaseBackupModel) ([]backupListItem, error) {
+	for _, p := range []struct {
+		kind  string
+		value types.String
+	}{
+		{"postgres", plan.PostgresID},
+		{"mysql", plan.MysqlID},
+		{"mariadb", plan.MariadbID},
+		{"mongo", plan.MongoID},
+		{"compose", plan.ComposeID},
+	} {
+		if !known(p.value) {
+			continue
+		}
+		var out struct {
+			Backups []backupListItem `json:"backups"`
+		}
+		err := hc.Client.Query(ctx, p.kind+".one", map[string]string{p.kind + "Id": p.value.ValueString()}, &out)
+		return out.Backups, err
+	}
+	return nil, fmt.Errorf("the backup has no parent id")
+}
+
+func (databaseBackupHooks) ExistingIDs(ctx context.Context, hc *HookContext, plan *DatabaseBackupModel) (map[string]bool, error) {
+	backups, err := parentBackups(ctx, hc, plan)
+	if err != nil {
+		return nil, err
+	}
+	ids := make(map[string]bool, len(backups))
+	for _, b := range backups {
+		ids[b.BackupId] = true
+	}
+	return ids, nil
+}
+
+func (databaseBackupHooks) FindCreated(ctx context.Context, hc *HookContext, plan *DatabaseBackupModel, existing map[string]bool) (string, error) {
+	backups, err := parentBackups(ctx, hc, plan)
+	if err != nil {
+		return "", err
+	}
+	var candidates []createdCandidate
+	for _, b := range backups {
+		if b.DestinationId != plan.DestinationID.ValueString() || b.Schedule != plan.Schedule.ValueString() ||
+			b.Prefix != plan.Prefix.ValueString() || b.Database != plan.Database.ValueString() {
+			continue
+		}
+		if known(plan.ServiceName) && (b.ServiceName == nil || *b.ServiceName != plan.ServiceName.ValueString()) {
+			continue
+		}
+		candidates = append(candidates, createdCandidate{ID: b.BackupId})
+	}
+	return pickCreated("backup", candidates, existing)
+}
+
 var composeBackupEngines = map[string]bool{"postgres": true, "mysql": true, "mariadb": true, "mongo": true}
 
 func (databaseBackupHooks) ModifyPlan(_ context.Context, _ *HookContext, plan, _, config *DatabaseBackupModel, resp *resource.ModifyPlanResponse) {

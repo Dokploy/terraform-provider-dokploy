@@ -5,7 +5,7 @@ description: |
   compose service, also set `database_type`, `service_name` and `metadata`.
 id_field: backupId
 operations:
-  create: { procedure: backup.create }
+  create: { procedure: backup.create, lookup_created: true }
   read: { procedure: backup.one }
   update: { procedure: backup.update, full_replace: true }
   delete: { procedure: backup.remove }

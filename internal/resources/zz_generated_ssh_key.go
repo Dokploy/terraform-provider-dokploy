@@ -25,6 +25,8 @@ var (
 	_ resource.ResourceWithIdentity    = (*sshKeyResource)(nil)
 )
 
+var _ CreateLookupHook[SSHKeyModel] = sshKeyHooks{}
+
 func NewSSHKeyResource() resource.Resource {
 	return &sshKeyResource{hooks: sshKeyHooks{}}
 }
@@ -204,12 +206,23 @@ func (r *sshKeyResource) Create(ctx context.Context, req resource.CreateRequest,
 			return
 		}
 	}
+	lookup := r.hooks.(CreateLookupHook[SSHKeyModel])
+	existing, err := lookup.ExistingIDs(ctx, hc, &plan)
+	if err != nil {
+		resp.Diagnostics.AddError("Error creating dokploy_ssh_key", err.Error())
+		return
+	}
 	raw, err := hc.Client.MutateRaw(ctx, "sshKey.create", body)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating dokploy_ssh_key", err.Error())
 		return
 	}
-	id, err := idFromResponse(raw, "", "sshKeyId")
+	var id string
+	if createReturnedNothing(raw) {
+		id, err = lookup.FindCreated(ctx, hc, &plan, existing)
+	} else {
+		id, err = idFromResponse(raw, "", "sshKeyId")
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating dokploy_ssh_key", err.Error())
 		return

@@ -4,6 +4,7 @@
 package resources
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -49,6 +50,15 @@ type BeforeCreateHook[M any] interface {
 // deploy and the final read. raw is the create response body.
 type AfterCreateHook[M any] interface {
 	AfterCreate(ctx context.Context, hc *HookContext, plan *M, id string, raw []byte) diag.Diagnostics
+}
+
+// CreateLookupHook finds the created object for resources with
+// create.lookup_created, whose create procedure returns no body on Dokploy
+// releases up to v0.31.x. ExistingIDs runs before create so an identical
+// object created concurrently is not picked.
+type CreateLookupHook[M any] interface {
+	ExistingIDs(ctx context.Context, hc *HookContext, plan *M) (map[string]bool, error)
+	FindCreated(ctx context.Context, hc *HookContext, plan *M, existing map[string]bool) (string, error)
 }
 
 // ModifyPlan runs at the end of the generated ModifyPlan. plan is nil on
@@ -262,6 +272,14 @@ func fillFromRead(body map[string]any, raw []byte, updateKeys []string) error {
 		}
 	}
 	return nil
+}
+
+func createReturnedNothing(raw []byte) bool {
+	switch string(bytes.TrimSpace(raw)) {
+	case "", "null", "true", "false":
+		return true
+	}
+	return false
 }
 
 // idFromResponse finds the created object's id at path (dot separated,
