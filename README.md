@@ -89,7 +89,7 @@ For the full documentation of every resource and data source, see [docs/](docs/)
 
 | Provider | Dokploy |
 |---|---|
-| 0.x (development) | 0.31.8 or newer |
+| 0.x (development) | The first Dokploy release with the provider API changes (not released yet) |
 
 [Github Sponsors](https://github.com/sponsors/Siumauricio)
 
