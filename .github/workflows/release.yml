@@ -3,23 +3,103 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "patch: v0.1.0 → v0.1.1 | minor: v0.1.3 → v0.2.0"
+        type: choice
+        options: [patch, minor]
+        default: patch
+      version:
+        description: Exact version instead of the bump, e.g. v0.3.0. Leave empty to use the bump.
+        type: string
+        required: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # Fails before the approval prompt, so a bad input never reaches a reviewer.
+      - name: Resolve and validate the version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::Manual releases run from main only, got $GITHUB_REF"
+              exit 1
+            fi
+            # Highest vX.Y.Z or vX.Y.Z-rc.N tag; a stable version sorts after its own rcs.
+            # The rc case only covers v0.1.0-rc.1, the first release; patch then promotes it to v0.1.0.
+            LATEST=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | sub("^refs/tags/"; "")' \
+              | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true; } \
+              | awk '{ v = substr($0, 2); split(v, a, "-rc."); split(a[1], b, "."); printf "%d %d %d %d %s\n", b[1], b[2], b[3], (a[2] == "" ? 999999 : a[2]), $0 }' \
+              | sort -k1,1n -k2,2n -k3,3n -k4,4n | tail -n 1 | cut -d' ' -f5)
+            LATEST="${LATEST:-v0.0.0}"
+            CORE="${LATEST#v}"; CORE="${CORE%%-*}"
+            IFS=. read -r MAJOR MINOR PATCH <<< "$CORE"
+            RC=""; case "$LATEST" in *-rc.*) RC="${LATEST##*-rc.}" ;; esac
+            if [ -n "$INPUT_VERSION" ]; then
+              VERSION="$INPUT_VERSION"
+            else
+              case "$BUMP" in
+                patch) if [ -n "$RC" ]; then VERSION="v$MAJOR.$MINOR.$PATCH"; else VERSION="v$MAJOR.$MINOR.$((PATCH + 1))"; fi ;;
+                minor) VERSION="v$MAJOR.$((MINOR + 1)).0" ;;
+                *) echo "::error::Unknown bump '$BUMP'"; exit 1 ;;
+              esac
+            fi
+            echo "### Releasing \`$VERSION\` (previous: \`$LATEST\`)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            VERSION="$GITHUB_REF_NAME"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            echo "::error::'$VERSION' is not a version like v0.2.1"
+            exit 1
+          fi
+          # Registry versions are immutable: an existing tag is never reused or moved.
+          if [ "$EVENT" = "workflow_dispatch" ] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --silent 2>/dev/null; then
+            echo "::error::Tag $VERSION already exists, pick the next version"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
   goreleaser:
+    needs: prepare
     runs-on: ubuntu-24.04
     # The signing key lives in this environment, so required reviewers and
     # tag rules gate every signed release.
     environment: release
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # Created only after approval. A tag pushed with GITHUB_TOKEN does not
+      # start other workflows, so the release continues in this job.
+      - name: Create the tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$VERSION" -f sha="$GITHUB_SHA"
+          git tag "$VERSION" "$GITHUB_SHA"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -36,14 +116,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
+          GORELEASER_CURRENT_TAG: ${{ needs.prepare.outputs.version }}
 
   pulumi:
-    needs: goreleaser
+    needs: [prepare, goreleaser]
     runs-on: ubuntu-24.04
-    if: ${{ !contains(github.ref_name, '-') }}
     steps:
       - name: Trigger the Pulumi bridge upgrade
         env:
           GH_TOKEN: ${{ secrets.PULUMI_REPO_TOKEN }}
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: gh workflow run upgrade-provider.yml -R Dokploy/pulumi-dokploy -f version="${VERSION#v}"
