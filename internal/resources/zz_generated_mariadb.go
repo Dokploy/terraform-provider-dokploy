@@ -46,6 +46,7 @@ type MariadbModel struct {
 	AppName                   types.String `tfsdk:"app_name"`
 	AppNamePrefix             types.String `tfsdk:"app_name_prefix"`
 	ApplicationStatus         types.String `tfsdk:"application_status"`
+	Args                      types.List   `tfsdk:"args"`
 	Command                   types.String `tfsdk:"command"`
 	CpuLimit                  types.String `tfsdk:"cpu_limit"`
 	CpuReservation            types.String `tfsdk:"cpu_reservation"`
@@ -109,6 +110,11 @@ func (r *mariadbResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"application_status": schema.StringAttribute{
 				MarkdownDescription: "Status Dokploy reports for the service: idle, running (deploying), done or error.",
 				Computed:            true,
+			},
+			"args": schema.ListAttribute{
+				ElementType:         types.StringType,
+				MarkdownDescription: "Arguments for `command`, or for the image entrypoint when `command` is not set.",
+				Optional:            true,
 			},
 			"command": schema.StringAttribute{
 				MarkdownDescription: "Overrides the image command.",
@@ -289,6 +295,7 @@ func mariadbFromRead(r *client.MariadbOneOutput, m *MariadbModel, diags *diag.Di
 	m.AppName = tfString(r.AppName)
 	m.AppNamePrefix = appNamePrefixFromRead(m.AppNamePrefix, string(r.AppName))
 	m.ApplicationStatus = tfString(r.ApplicationStatus)
+	m.Args = emptyAsNull(tfStringListPtr(r.Args), m.Args)
 	m.Command = emptyAsNull(tfStringPtr(r.Command), m.Command)
 	m.CpuLimit = emptyAsNull(tfStringPtr(r.CpuLimit), m.CpuLimit)
 	m.CpuReservation = emptyAsNull(tfStringPtr(r.CpuReservation), m.CpuReservation)
@@ -331,6 +338,9 @@ func mariadbNullUnknowns(m *MariadbModel) {
 	}
 	if m.ApplicationStatus.IsUnknown() {
 		m.ApplicationStatus = types.StringNull()
+	}
+	if m.Args.IsUnknown() {
+		m.Args = types.ListNull(types.StringType)
 	}
 	if m.Command.IsUnknown() {
 		m.Command = types.StringNull()
@@ -493,6 +503,7 @@ func (r *mariadbResource) Create(ctx context.Context, req resource.CreateRequest
 	plan.ID = types.StringValue(id)
 
 	followUp := map[string]any{"mariadbId": id}
+	putValue(followUp, "args", plan.Args)
 	putValue(followUp, "command", plan.Command)
 	putValue(followUp, "cpuLimit", plan.CpuLimit)
 	putValue(followUp, "cpuReservation", plan.CpuReservation)
@@ -592,6 +603,7 @@ func (r *mariadbResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	body := map[string]any{"mariadbId": id}
+	putUpdate(body, "args", plan.Args, config.Args, state.Args, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "command", plan.Command, config.Command, state.Command, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "cpuLimit", plan.CpuLimit, config.CpuLimit, state.CpuLimit, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "cpuReservation", plan.CpuReservation, config.CpuReservation, state.CpuReservation, updateRule{clearable: true, nullable: true, defaulted: false})
@@ -708,6 +720,7 @@ func (r *mariadbResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		// Provider-only attributes are null after an import, so their first
 		// value there is not a change.
 		managed := managedByTerraform(ctx, req.Private)
+		redeploy = redeploy || !plan.Args.Equal(state.Args)
 		redeploy = redeploy || !plan.Command.Equal(state.Command)
 		redeploy = redeploy || !plan.CpuLimit.Equal(state.CpuLimit)
 		redeploy = redeploy || !plan.CpuReservation.Equal(state.CpuReservation)

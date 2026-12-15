@@ -63,6 +63,7 @@ output "database_url" {
 
 - `allow_major_upgrade` (Boolean) Replace the database (with a new, empty data volume) when `docker_image` changes major version, instead of failing at plan time.
 - `app_name_prefix` (String) Prefix of `app_name`. Dokploy appends a random suffix. Changing it replaces the database.
+- `args` (List of String) Arguments for `command`, or for the image entrypoint when `command` is not set.
 - `command` (String) Overrides the image command.
 - `cpu_limit` (String) CPU limit in nano CPUs (1 CPU = 1000000000).
 - `cpu_reservation` (String) CPU reservation in nano CPUs.
