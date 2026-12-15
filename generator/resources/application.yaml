@@ -22,6 +22,9 @@ attributes:
     description: Display name.
   description:
     description: Free-form description.
+  subtitle:
+    redeploy: false
+    description: Subtitle that the Dokploy UI shows for the application. A change does not redeploy.
   environmentId:
     description: Environment the application belongs to. Changing it moves the application without replacing or redeploying it.
   serverId:
@@ -179,7 +182,6 @@ attributes:
   buildRegistryId: { exclude: true }
   shmSize: { exclude: true }
   title: { exclude: true }
-  subtitle: { exclude: true }
   enabled: { exclude: true }
   icon: { exclude: true }
   healthCheckSwarm: { exclude: true }
