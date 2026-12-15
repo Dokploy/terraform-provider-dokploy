@@ -470,14 +470,15 @@ resource "dokploy_application" "test" {
 }
 
 // TestAccApplication_importAndClear checks that an import plans nothing (no
-// redeploy from a seeded status) and that removing env, command and
-// description from the config clears them in Dokploy.
+// redeploy from a seeded status) and that removing env, command, description
+// and shm_size from the config clears them in Dokploy.
 func TestAccApplication_importAndClear(t *testing.T) {
 	prefix := acctest.Name(t, "svc-clear")
 	c := acctest.Client(t)
 	set := clearConfig(prefix, true, `  description = "managed"
   command     = "nginx"
   args        = ["-g", "daemon off;"]
+  shm_size    = "67108864"
   env = {
     GREETING = "hello"
   }
@@ -517,13 +518,14 @@ func TestAccApplication_importAndClear(t *testing.T) {
 					statecheck.ExpectKnownValue(appAddr, tfjsonpath.New("command"), knownvalue.Null()),
 					statecheck.ExpectKnownValue(appAddr, tfjsonpath.New("args"), knownvalue.Null()),
 					statecheck.ExpectKnownValue(appAddr, tfjsonpath.New("description"), knownvalue.Null()),
+					statecheck.ExpectKnownValue(appAddr, tfjsonpath.New("shm_size"), knownvalue.Null()),
 				},
 				Check: func(*terraform.State) error {
 					var app map[string]any
 					if err := c.Query(acctest.Ctx(), "application.one", map[string]string{"applicationId": id}, &app); err != nil {
 						return err
 					}
-					for _, k := range []string{"env", "command", "description"} {
+					for _, k := range []string{"env", "command", "description", "shmSize"} {
 						if v, _ := app[k].(string); v != "" {
 							return fmt.Errorf("Dokploy kept %s = %q", k, v)
 						}

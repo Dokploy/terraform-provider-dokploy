@@ -78,6 +78,7 @@ type ApplicationModel struct {
 	RefreshToken         types.String `tfsdk:"refresh_token"`
 	Replicas             types.Int64  `tfsdk:"replicas"`
 	ServerID             types.String `tfsdk:"server_id"`
+	ShmSize              types.String `tfsdk:"shm_size"`
 	DeployOnChange       types.Bool   `tfsdk:"deploy_on_change"`
 	DeployTimeout        types.String `tfsdk:"deploy_timeout"`
 	DeployTrigger        types.Map    `tfsdk:"deploy_trigger"`
@@ -407,6 +408,10 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Computed:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
 			},
+			"shm_size": schema.StringAttribute{
+				MarkdownDescription: "Size of /dev/shm in bytes.",
+				Optional:            true,
+			},
 			"deploy_on_change": schema.BoolAttribute{
 				MarkdownDescription: "Deploy after create and after changes that affect the running service.",
 				Optional:            true,
@@ -716,6 +721,7 @@ func applicationFromRead(r *client.ApplicationOneOutput, m *ApplicationModel, di
 	m.RefreshToken = tfStringPtr(r.RefreshToken)
 	m.Replicas = tfInt64(r.Replicas)
 	m.ServerID = tfStringPtr(r.ServerId)
+	m.ShmSize = emptyAsNull(tfStringPtr(r.ShmSize), m.ShmSize)
 }
 
 func applicationApplyDefaults(m *ApplicationModel) {
@@ -827,6 +833,9 @@ func applicationNullUnknowns(m *ApplicationModel) {
 	if m.ServerID.IsUnknown() {
 		m.ServerID = types.StringNull()
 	}
+	if m.ShmSize.IsUnknown() {
+		m.ShmSize = types.StringNull()
+	}
 	if m.DeployOnChange.IsUnknown() {
 		m.DeployOnChange = types.BoolNull()
 	}
@@ -922,6 +931,7 @@ func (r *applicationResource) Create(ctx context.Context, req resource.CreateReq
 	putValue(followUp, "publishDirectory", plan.PublishDirectory)
 	putValue(followUp, "railpackVersion", plan.RailpackVersion)
 	putValue(followUp, "replicas", plan.Replicas)
+	putValue(followUp, "shmSize", plan.ShmSize)
 	if len(followUp) > 1 {
 		if err := hc.Client.Mutate(ctx, "application.update", followUp, nil); err != nil {
 			resp.Diagnostics.AddError("Error configuring dokploy_application after create", err.Error()+"\n\nThe object was created and is saved as tainted; the next apply replaces it.")
@@ -1034,6 +1044,7 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 	putUpdate(body, "publishDirectory", plan.PublishDirectory, config.PublishDirectory, state.PublishDirectory, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "railpackVersion", plan.RailpackVersion, config.RailpackVersion, state.RailpackVersion, updateRule{clearable: false, nullable: true, defaulted: false})
 	putUpdate(body, "replicas", plan.Replicas, config.Replicas, state.Replicas, updateRule{clearable: false, nullable: false, defaulted: false})
+	putUpdate(body, "shmSize", plan.ShmSize, config.ShmSize, state.ShmSize, updateRule{clearable: true, nullable: true, defaulted: false})
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -1156,6 +1167,7 @@ func (r *applicationResource) ModifyPlan(ctx context.Context, req resource.Modif
 		redeploy = redeploy || !plan.RailpackVersion.Equal(state.RailpackVersion)
 		redeploy = redeploy || !plan.Replicas.Equal(state.Replicas)
 		redeploy = redeploy || !plan.ServerID.Equal(state.ServerID)
+		redeploy = redeploy || !plan.ShmSize.Equal(state.ShmSize)
 		redeploy = redeploy || (!plan.DeployTrigger.Equal(state.DeployTrigger) && (managed || !state.DeployTrigger.IsNull()))
 		redeploy = redeploy || !plan.Bitbucket.Equal(state.Bitbucket)
 		redeploy = redeploy || !plan.Docker.Equal(state.Docker)
