@@ -1,0 +1,13 @@
+title = "terraform-provider-dokploy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "PEM header quoted in the ssh_key private_key description"
+regexTarget = "match"
+regexes = ['''-----BEGIN OPENSSH PRIVATE KEY-----`, for example `tls_private_key''']
+
+[[allowlists]]
+description = "Fixed acceptance test values, named iac-e2e like the test objects"
+regexes = ['''(?i)^iac-?e2e''']
