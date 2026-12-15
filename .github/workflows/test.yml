@@ -24,6 +24,19 @@ jobs:
       - run: make test
       - run: make build
 
+  # Fails on a vulnerability that the code reaches, in a module or in the
+  # Go version that go.mod selects, before it gets into a release.
+  vuln:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
   docs:
     runs-on: ubuntu-24.04
     steps:
