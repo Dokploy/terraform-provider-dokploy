@@ -78,6 +78,7 @@ type ApplicationModel struct {
 	RefreshToken         types.String `tfsdk:"refresh_token"`
 	Replicas             types.Int64  `tfsdk:"replicas"`
 	ServerID             types.String `tfsdk:"server_id"`
+	Subtitle             types.String `tfsdk:"subtitle"`
 	DeployOnChange       types.Bool   `tfsdk:"deploy_on_change"`
 	DeployTimeout        types.String `tfsdk:"deploy_timeout"`
 	DeployTrigger        types.Map    `tfsdk:"deploy_trigger"`
@@ -407,6 +408,10 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Computed:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace(), stringplanmodifier.UseStateForUnknown()},
 			},
+			"subtitle": schema.StringAttribute{
+				MarkdownDescription: "Subtitle that the Dokploy UI shows for the application. A change does not redeploy.",
+				Optional:            true,
+			},
 			"deploy_on_change": schema.BoolAttribute{
 				MarkdownDescription: "Deploy after create and after changes that affect the running service.",
 				Optional:            true,
@@ -716,6 +721,7 @@ func applicationFromRead(r *client.ApplicationOneOutput, m *ApplicationModel, di
 	m.RefreshToken = tfStringPtr(r.RefreshToken)
 	m.Replicas = tfInt64(r.Replicas)
 	m.ServerID = tfStringPtr(r.ServerId)
+	m.Subtitle = emptyAsNull(tfStringPtr(r.Subtitle), m.Subtitle)
 }
 
 func applicationApplyDefaults(m *ApplicationModel) {
@@ -827,6 +833,9 @@ func applicationNullUnknowns(m *ApplicationModel) {
 	if m.ServerID.IsUnknown() {
 		m.ServerID = types.StringNull()
 	}
+	if m.Subtitle.IsUnknown() {
+		m.Subtitle = types.StringNull()
+	}
 	if m.DeployOnChange.IsUnknown() {
 		m.DeployOnChange = types.BoolNull()
 	}
@@ -922,6 +931,7 @@ func (r *applicationResource) Create(ctx context.Context, req resource.CreateReq
 	putValue(followUp, "publishDirectory", plan.PublishDirectory)
 	putValue(followUp, "railpackVersion", plan.RailpackVersion)
 	putValue(followUp, "replicas", plan.Replicas)
+	putValue(followUp, "subtitle", plan.Subtitle)
 	if len(followUp) > 1 {
 		if err := hc.Client.Mutate(ctx, "application.update", followUp, nil); err != nil {
 			resp.Diagnostics.AddError("Error configuring dokploy_application after create", err.Error()+"\n\nThe object was created and is saved as tainted; the next apply replaces it.")
@@ -1034,6 +1044,7 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 	putUpdate(body, "publishDirectory", plan.PublishDirectory, config.PublishDirectory, state.PublishDirectory, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "railpackVersion", plan.RailpackVersion, config.RailpackVersion, state.RailpackVersion, updateRule{clearable: false, nullable: true, defaulted: false})
 	putUpdate(body, "replicas", plan.Replicas, config.Replicas, state.Replicas, updateRule{clearable: false, nullable: false, defaulted: false})
+	putUpdate(body, "subtitle", plan.Subtitle, config.Subtitle, state.Subtitle, updateRule{clearable: true, nullable: true, defaulted: false})
 	if resp.Diagnostics.HasError() {
 		return
 	}
