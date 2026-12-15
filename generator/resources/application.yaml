@@ -113,6 +113,8 @@ attributes:
     description: CPU reservation in nano CPUs.
   cpuLimit:
     description: CPU limit in nano CPUs.
+  shmSize:
+    description: Size of /dev/shm in bytes.
   applicationStatus:
     computed: true
     description: Status Dokploy reports for the service (idle, running, done, error).
@@ -177,7 +179,6 @@ attributes:
   registryId: { exclude: true }
   buildServerId: { exclude: true }
   buildRegistryId: { exclude: true }
-  shmSize: { exclude: true }
   title: { exclude: true }
   subtitle: { exclude: true }
   enabled: { exclude: true }

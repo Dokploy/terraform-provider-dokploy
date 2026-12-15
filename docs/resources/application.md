@@ -126,6 +126,7 @@ variable "commit_sha" {
 - `railpack_version` (String) Railpack version (build_type railpack).
 - `replicas` (Number) Number of Swarm replicas.
 - `server_id` (String) Remote server that runs the application. Null runs it on the Dokploy host (required in Dokploy Cloud). Changing it replaces the application.
+- `shm_size` (String) Size of /dev/shm in bytes.
 
 ### Read-Only
 
