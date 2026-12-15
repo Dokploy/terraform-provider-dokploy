@@ -84,6 +84,7 @@ resource "dokploy_compose" "stack" {
 - `gitea` (Block, Optional) Clone from a repository of a Gitea provider configured in Dokploy. (see [below for nested schema](#nestedblock--gitea))
 - `github` (Block, Optional) Clone from a repository of a GitHub App configured in Dokploy (see the `dokploy_github_provider` data source). (see [below for nested schema](#nestedblock--github))
 - `gitlab` (Block, Optional) Clone from a repository of a GitLab provider configured in Dokploy. (see [below for nested schema](#nestedblock--gitlab))
+- `icon` (String) Icon that the Dokploy UI shows for the compose, an icon name or a data URI of at most 2 MB. A change does not redeploy.
 - `isolated_deployment` (Boolean) Run the compose in its own network.
 - `isolated_deployments_volume` (Boolean) Also isolate volumes when `isolated_deployment` is true.
 - `pull_images` (Boolean) Pull images before every deploy.

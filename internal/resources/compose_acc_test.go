@@ -37,6 +37,7 @@ resource "dokploy_compose" "test" {
   environment_id            = dokploy_project.test.default_environment_id
   isolated_deployment       = true
   delete_volumes_on_destroy = true
+  icon                      = "docker"
   raw {
     compose_file = %[5]q
   }
@@ -135,6 +136,26 @@ func TestAccCompose_rawWithDomainAndDeployment(t *testing.T) {
 				}},
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(composeAddr, tfjsonpath.New("raw").AtMapKey("compose_file"), knownvalue.StringExact(whoamiCompose)),
+				},
+			},
+			{
+				Config: strings.Replace(composeConfig(prefix, "iac-e2e-svc-compose", "two", "iac-e2e-svc-c2.localhost"), "  icon                      = \"docker\"\n", "", 1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(composeAddr, plancheck.ResourceActionUpdate),
+					plancheck.ExpectKnownValue(composeAddr, tfjsonpath.New("last_deployment_status"), knownvalue.StringExact("done")),
+				}},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(composeAddr, tfjsonpath.New("icon"), knownvalue.Null()),
+				},
+				Check: func(*terraform.State) error {
+					var compose map[string]any
+					if err := c.Query(acctest.Ctx(), "compose.one", map[string]string{"composeId": ids[composeAddr]}, &compose); err != nil {
+						return err
+					}
+					if v, _ := compose["icon"].(string); v != "" {
+						return fmt.Errorf("Dokploy kept icon = %q", v)
+					}
+					return nil
 				},
 			},
 			{
