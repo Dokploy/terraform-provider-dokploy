@@ -24,8 +24,6 @@ jobs:
       - run: make test
       - run: make build
 
-  # Fails on a vulnerability that the code reaches, in a module or in the
-  # Go version that go.mod selects, before it gets into a release.
   vuln:
     runs-on: ubuntu-24.04
     steps:
