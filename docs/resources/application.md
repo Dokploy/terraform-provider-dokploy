@@ -119,6 +119,7 @@ variable "commit_sha" {
 - `github` (Block, Optional) Build from a repository of a GitHub App configured in Dokploy (see the `dokploy_github_provider` data source). (see [below for nested schema](#nestedblock--github))
 - `gitlab` (Block, Optional) Build from a repository of a GitLab provider configured in Dokploy. (see [below for nested schema](#nestedblock--gitlab))
 - `heroku_version` (String) Heroku builder version (build_type heroku_buildpacks).
+- `icon` (String) Icon that the Dokploy UI shows for the application, an icon name or a data URI of at most 2 MB. A change does not redeploy.
 - `is_static_spa` (Boolean) Serve index.html for unknown paths (build_type static).
 - `memory_limit` (String) Memory limit in bytes.
 - `memory_reservation` (String) Memory reservation in bytes.

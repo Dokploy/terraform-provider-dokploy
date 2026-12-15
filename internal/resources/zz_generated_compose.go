@@ -58,6 +58,7 @@ type ComposeModel struct {
 	EnableSubmodules          types.Bool   `tfsdk:"enable_submodules"`
 	Env                       types.Map    `tfsdk:"env"`
 	EnvironmentID             types.String `tfsdk:"environment_id"`
+	Icon                      types.String `tfsdk:"icon"`
 	IsolatedDeployment        types.Bool   `tfsdk:"isolated_deployment"`
 	IsolatedDeploymentsVolume types.Bool   `tfsdk:"isolated_deployments_volume"`
 	Name                      types.String `tfsdk:"name"`
@@ -282,6 +283,10 @@ func (r *composeResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"environment_id": schema.StringAttribute{
 				MarkdownDescription: "Environment the compose belongs to. Changing it moves the compose without replacing or redeploying it.",
 				Required:            true,
+			},
+			"icon": schema.StringAttribute{
+				MarkdownDescription: "Icon that the Dokploy UI shows for the compose, an icon name or a data URI of at most 2 MB. A change does not redeploy.",
+				Optional:            true,
 			},
 			"isolated_deployment": schema.BoolAttribute{
 				MarkdownDescription: "Run the compose in its own network.",
@@ -580,6 +585,7 @@ func composeFromRead(r *client.ComposeOneOutput, m *ComposeModel, diags *diag.Di
 	m.EnableSubmodules = tfBool(r.EnableSubmodules)
 	m.Env = emptyAsNull(envFromAPI(derefString(r.Env), diags, "env"), m.Env)
 	m.EnvironmentID = tfString(r.EnvironmentId)
+	m.Icon = emptyAsNull(tfStringPtr(r.Icon), m.Icon)
 	m.IsolatedDeployment = tfBool(r.IsolatedDeployment)
 	m.IsolatedDeploymentsVolume = tfBool(r.IsolatedDeploymentsVolume)
 	m.Name = tfString(r.Name)
@@ -644,6 +650,9 @@ func composeNullUnknowns(m *ComposeModel) {
 	}
 	if m.EnvironmentID.IsUnknown() {
 		m.EnvironmentID = types.StringNull()
+	}
+	if m.Icon.IsUnknown() {
+		m.Icon = types.StringNull()
 	}
 	if m.IsolatedDeployment.IsUnknown() {
 		m.IsolatedDeployment = types.BoolNull()
@@ -753,6 +762,7 @@ func (r *composeResource) Create(ctx context.Context, req resource.CreateRequest
 	putValue(followUp, "command", plan.Command)
 	putValue(followUp, "composePath", plan.ComposePath)
 	putValue(followUp, "enableSubmodules", plan.EnableSubmodules)
+	putValue(followUp, "icon", plan.Icon)
 	putValue(followUp, "isolatedDeployment", plan.IsolatedDeployment)
 	putValue(followUp, "isolatedDeploymentsVolume", plan.IsolatedDeploymentsVolume)
 	putValue(followUp, "pullImages", plan.PullImages)
@@ -855,6 +865,7 @@ func (r *composeResource) Update(ctx context.Context, req resource.UpdateRequest
 	putUpdate(body, "composeType", plan.ComposeType, config.ComposeType, state.ComposeType, updateRule{clearable: false, nullable: false, defaulted: false})
 	putUpdate(body, "description", plan.Description, config.Description, state.Description, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "enableSubmodules", plan.EnableSubmodules, config.EnableSubmodules, state.EnableSubmodules, updateRule{clearable: false, nullable: false, defaulted: false})
+	putUpdate(body, "icon", plan.Icon, config.Icon, state.Icon, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "isolatedDeployment", plan.IsolatedDeployment, config.IsolatedDeployment, state.IsolatedDeployment, updateRule{clearable: false, nullable: false, defaulted: false})
 	putUpdate(body, "isolatedDeploymentsVolume", plan.IsolatedDeploymentsVolume, config.IsolatedDeploymentsVolume, state.IsolatedDeploymentsVolume, updateRule{clearable: false, nullable: false, defaulted: false})
 	putUpdate(body, "name", plan.Name, config.Name, state.Name, updateRule{clearable: false, nullable: false, defaulted: false})

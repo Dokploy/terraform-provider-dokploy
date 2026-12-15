@@ -22,6 +22,9 @@ attributes:
     description: Display name.
   description:
     description: Free-form description.
+  icon:
+    redeploy: false
+    description: Icon that the Dokploy UI shows for the application, an icon name or a data URI of at most 2 MB. A change does not redeploy.
   environmentId:
     description: Environment the application belongs to. Changing it moves the application without replacing or redeploying it.
   serverId:
@@ -181,7 +184,6 @@ attributes:
   title: { exclude: true }
   subtitle: { exclude: true }
   enabled: { exclude: true }
-  icon: { exclude: true }
   healthCheckSwarm: { exclude: true }
   restartPolicySwarm: { exclude: true }
   placementSwarm: { exclude: true }

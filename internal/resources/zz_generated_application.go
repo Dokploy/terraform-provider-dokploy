@@ -69,6 +69,7 @@ type ApplicationModel struct {
 	Env                  types.Map    `tfsdk:"env"`
 	EnvironmentID        types.String `tfsdk:"environment_id"`
 	HerokuVersion        types.String `tfsdk:"heroku_version"`
+	Icon                 types.String `tfsdk:"icon"`
 	IsStaticSpa          types.Bool   `tfsdk:"is_static_spa"`
 	MemoryLimit          types.String `tfsdk:"memory_limit"`
 	MemoryReservation    types.String `tfsdk:"memory_reservation"`
@@ -362,6 +363,10 @@ func (r *applicationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Optional:            true,
 				Computed:            true,
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"icon": schema.StringAttribute{
+				MarkdownDescription: "Icon that the Dokploy UI shows for the application, an icon name or a data URI of at most 2 MB. A change does not redeploy.",
+				Optional:            true,
 			},
 			"is_static_spa": schema.BoolAttribute{
 				MarkdownDescription: "Serve index.html for unknown paths (build_type static).",
@@ -707,6 +712,7 @@ func applicationFromRead(r *client.ApplicationOneOutput, m *ApplicationModel, di
 	m.Env = emptyAsNull(envFromAPI(derefString(r.Env), diags, "env"), m.Env)
 	m.EnvironmentID = tfString(r.EnvironmentId)
 	m.HerokuVersion = tfStringPtr(r.HerokuVersion)
+	m.Icon = emptyAsNull(tfStringPtr(r.Icon), m.Icon)
 	m.IsStaticSpa = tfBoolPtr(r.IsStaticSpa)
 	m.MemoryLimit = emptyAsNull(tfStringPtr(r.MemoryLimit), m.MemoryLimit)
 	m.MemoryReservation = emptyAsNull(tfStringPtr(r.MemoryReservation), m.MemoryReservation)
@@ -799,6 +805,9 @@ func applicationNullUnknowns(m *ApplicationModel) {
 	}
 	if m.HerokuVersion.IsUnknown() {
 		m.HerokuVersion = types.StringNull()
+	}
+	if m.Icon.IsUnknown() {
+		m.Icon = types.StringNull()
 	}
 	if m.IsStaticSpa.IsUnknown() {
 		m.IsStaticSpa = types.BoolNull()
@@ -916,6 +925,7 @@ func (r *applicationResource) Create(ctx context.Context, req resource.CreateReq
 	putValue(followUp, "dockerfile", plan.Dockerfile)
 	putValue(followUp, "enableSubmodules", plan.EnableSubmodules)
 	putValue(followUp, "herokuVersion", plan.HerokuVersion)
+	putValue(followUp, "icon", plan.Icon)
 	putValue(followUp, "isStaticSpa", plan.IsStaticSpa)
 	putValue(followUp, "memoryLimit", plan.MemoryLimit)
 	putValue(followUp, "memoryReservation", plan.MemoryReservation)
@@ -1027,6 +1037,7 @@ func (r *applicationResource) Update(ctx context.Context, req resource.UpdateReq
 	putUpdate(body, "dockerfile", plan.Dockerfile, config.Dockerfile, state.Dockerfile, updateRule{clearable: false, nullable: true, defaulted: false})
 	putUpdate(body, "enableSubmodules", plan.EnableSubmodules, config.EnableSubmodules, state.EnableSubmodules, updateRule{clearable: false, nullable: false, defaulted: false})
 	putUpdate(body, "herokuVersion", plan.HerokuVersion, config.HerokuVersion, state.HerokuVersion, updateRule{clearable: false, nullable: true, defaulted: false})
+	putUpdate(body, "icon", plan.Icon, config.Icon, state.Icon, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "isStaticSpa", plan.IsStaticSpa, config.IsStaticSpa, state.IsStaticSpa, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "memoryLimit", plan.MemoryLimit, config.MemoryLimit, state.MemoryLimit, updateRule{clearable: true, nullable: true, defaulted: false})
 	putUpdate(body, "memoryReservation", plan.MemoryReservation, config.MemoryReservation, state.MemoryReservation, updateRule{clearable: true, nullable: true, defaulted: false})

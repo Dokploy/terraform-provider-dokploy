@@ -21,6 +21,9 @@ attributes:
     description: Display name.
   description:
     description: Free-form description.
+  icon:
+    redeploy: false
+    description: Icon that the Dokploy UI shows for the compose, an icon name or a data URI of at most 2 MB. A change does not redeploy.
   environmentId:
     description: Environment the compose belongs to. Changing it moves the compose without replacing or redeploying it.
   serverId:
@@ -114,7 +117,6 @@ attributes:
   customGitUrl: { exclude: true }
   customGitBranch: { exclude: true }
   customGitSSHKeyId: { exclude: true }
-  icon: { exclude: true }
   serviceNetworks: { exclude: true }
   hasGitProviderAccess: { exclude: true }
   unauthorizedProvider: { exclude: true }
