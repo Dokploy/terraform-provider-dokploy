@@ -431,7 +431,7 @@ func TestAccPostgres_clearAndRotate(t *testing.T) {
 	base := dbBase(t, e)
 	set := base
 	set.externalPort = 20000 + time.Now().UnixNano()%9000
-	set.extra = "  memory_limit = \"536870912\"\n  shm_size = \"67108864\"\n"
+	set.extra = "  memory_limit = \"536870912\"\n  shm_size = \"67108864\"\n  args = [\"-c\", \"max_connections=200\"]\n"
 	cleared := base
 	rotated := base
 	rotated.woPassword, rotated.woVersion = "Wo-pg_1", 1
@@ -461,18 +461,20 @@ func TestAccPostgres_clearAndRotate(t *testing.T) {
 				statecheck.ExpectKnownValue(addr, tfjsonpath.New("external_port"), knownvalue.Null()),
 				statecheck.ExpectKnownValue(addr, tfjsonpath.New("memory_limit"), knownvalue.Null()),
 				statecheck.ExpectKnownValue(addr, tfjsonpath.New("shm_size"), knownvalue.Null()),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("args"), knownvalue.Null()),
 			},
 			Check: func(*terraform.State) error {
 				var one struct {
-					ExternalPort *int64  `json:"externalPort"`
-					MemoryLimit  *string `json:"memoryLimit"`
-					ShmSize      *string `json:"shmSize"`
+					ExternalPort *int64   `json:"externalPort"`
+					MemoryLimit  *string  `json:"memoryLimit"`
+					ShmSize      *string  `json:"shmSize"`
+					Args         []string `json:"args"`
 				}
 				if err := c.Query(acctest.Ctx(), "postgres.one", map[string]string{"postgresId": id}, &one); err != nil {
 					return err
 				}
-				if one.ExternalPort != nil || one.MemoryLimit != nil || one.ShmSize != nil {
-					return fmt.Errorf("Dokploy kept removed settings: port %v, memory %v, shm %v", one.ExternalPort, one.MemoryLimit, one.ShmSize)
+				if one.ExternalPort != nil || one.MemoryLimit != nil || one.ShmSize != nil || len(one.Args) > 0 {
+					return fmt.Errorf("Dokploy kept removed settings: port %v, memory %v, shm %v, args %v", one.ExternalPort, one.MemoryLimit, one.ShmSize, one.Args)
 				}
 				return nil
 			},

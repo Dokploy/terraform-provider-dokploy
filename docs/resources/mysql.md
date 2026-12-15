@@ -38,6 +38,7 @@ resource "dokploy_mysql" "db" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `app_name_prefix` (String) Prefix of `app_name`. Dokploy appends a random suffix. Changing it replaces the database.
+- `args` (List of String) Arguments for `command`, or for the image entrypoint when `command` is not set.
 - `command` (String) Overrides the image command.
 - `cpu_limit` (String) CPU limit in nano CPUs (1 CPU = 1000000000).
 - `cpu_reservation` (String) CPU reservation in nano CPUs.

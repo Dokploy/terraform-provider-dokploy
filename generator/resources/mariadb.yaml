@@ -37,7 +37,7 @@ attributes:
   externalPort: { type: int64, description: Port published on the host for access from outside the Dokploy network; null keeps the database internal. The port is not checked for conflicts with other services. }
   replicas: { server_default: true, type: int64, description: Number of swarm replicas. }
   command: { description: Overrides the image command. }
-  args: { exclude: true }
+  args: { type: string_list, description: "Arguments for `command`, or for the image entrypoint when `command` is not set." }
   memoryLimit: { description: Memory limit in bytes. }
   memoryReservation: { description: Memory reservation in bytes. }
   cpuLimit: { description: 'CPU limit in nano CPUs (1 CPU = 1000000000).' }
